@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class UpdateObjetivoRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'OBJETIVO'   => 'sometimes|required|string',
+            'META'       => 'nullable|string',
+            'ESTRATEGIA' => 'nullable|string',
+            'TIEMPOMED'  => 'nullable|string',
+            'STATUSRMA'  => 'nullable|integer',
+        ];
+    }
+}

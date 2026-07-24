@@ -8,9 +8,20 @@ class Observacion extends Model
 {
     protected $table = 'OBSERVACIONES';
     protected $primaryKey = 'ID';
+    public $incrementing = true;
     public $timestamps = false;
 
+    protected static function booted(): void
+    {
+        static::creating(function ($observacion) {
+            if (!$observacion->ID) {
+                $observacion->ID = (static::max('ID') ?? 0) + 1;
+            }
+        });
+    }
+
     protected $fillable = [
+        'ID',
         'DESCRIPCION',
         'FCREACION',
         'ID_AUTOR',

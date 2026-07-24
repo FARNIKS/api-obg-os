@@ -8,9 +8,17 @@ class Objetivo extends Model
 {
     protected $table = 'OBJETIVOS';
     protected $primaryKey = 'ID';
+    public $incrementing = false;
     public $timestamps = false;
 
+    // Asegura que Eloquent gestione estas columnas como instancias de Carbon / Datetime
+    protected $casts = [
+        'FCREACION' => 'datetime',
+        'FMODIFICACION' => 'datetime',
+    ];
+
     protected $fillable = [
+        'ID',
         'ID_EVALUACION',
         'DESCRIPCION',
         'FCREACION',
@@ -23,6 +31,29 @@ class Objetivo extends Model
         'STATUSRMA',
         'IDOBJEVA',
     ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($model) {
+            // ID incremental
+            if (!$model->ID) {
+                $maxId = static::max('ID');
+                $model->ID = $maxId ? $maxId + 1 : 1;
+            }
+
+            // Fecha de creación
+            if (!$model->FCREACION) {
+                $model->FCREACION = now();
+            }
+
+            // Estado por defecto (1) si no se especifica
+            if (is_null($model->ESTADO)) {
+                $model->ESTADO = 1;
+            }
+        });
+    }
 
     public function evaluacion()
     {

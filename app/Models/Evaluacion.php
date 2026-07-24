@@ -3,23 +3,45 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB; // <--- AGREGA ESTA LÍNEA
 
 class Evaluacion extends Model
 {
     protected $table = 'EVALUACIONES';
     protected $primaryKey = 'ID';
+    public $incrementing = false;
     public $timestamps = false;
 
     protected $fillable = [
-        'FCREACION',
-        'FMODIFICACION',
+        'ID',
         'ID_USUARIO',
+        'ID_LIDER',
+        'ID_AUTOR',
         'FINICIO',
         'FFIN',
-        'ID_AUTOR',
+        'FCREACION',
+        'FMODIFICACION',
         'ESTADO',
-        'ID_LIDER',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function ($evaluacion) {
+            // Al tener la importación arriba, esta línea ya no fallará:
+            $lastId = DB::table('EVALUACIONES')->max('ID') ?? 0;
+            $evaluacion->ID = $lastId + 1;
+
+            $evaluacion->FCREACION = now()->format('Y-m-d H:i:s');
+            $evaluacion->FMODIFICACION = now()->format('Y-m-d H:i:s');
+        });
+
+        static::updating(function ($evaluacion) {
+            $evaluacion->FMODIFICACION = now()->format('Y-m-d H:i:s');
+        });
+    }
+
+
+
 
     // Relaciones
     public function usuario()
