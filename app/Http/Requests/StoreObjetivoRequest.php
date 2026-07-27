@@ -8,8 +8,11 @@ class StoreObjetivoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $usuario = $this->user();
+
+        return $usuario && $usuario->esAdmin();
     }
+
 
     protected function prepareForValidation(): void
     {
