@@ -87,16 +87,15 @@ class UsuarioController extends Controller
     /**
      * Eliminar usuario por ID.
      */
-    public function destroy($id): JsonResponse
+    public function destroy($id)
     {
-        $usuario = Usuario::find($id);
+        $usuario = Usuario::findOrFail($id);
 
-        if (!$usuario) {
-            return response()->json(['message' => 'Usuario no encontrado'], 404);
-        }
+        // Borrado lógico: Desactivar en lugar de eliminar físicamente
+        $usuario->update(['ESTADO' => 0]);
 
-        $usuario->delete();
-
-        return response()->json(['message' => 'Usuario eliminado correctamente'], 200);
+        return response()->json([
+            'message' => 'Usuario desactivado correctamente.'
+        ], 200);
     }
 }

@@ -48,7 +48,26 @@ class Usuario extends Authenticatable
     protected $hidden = [
         'CONTRASENA',
     ];
+    public function esAdmin(): bool
+    {
+        return (int)$this->ID_PUESTO === 1;
+    }
 
+    /**
+     * Comprueba si el usuario tiene uno de los roles permitidos.
+     */
+    public function tieneRol(array ...$roles): bool
+    {
+        // Si ID_PUESTO es 1, su rol es 'admin'
+        $rolActual = $this->esAdmin() ? 'admin' : 'usuario';
+
+        // También podemos considerar si el usuario es evaluador/líder si tiene subordinados
+        if (in_array('evaluador', $roles) && $this->subordinados()->exists()) {
+            return true;
+        }
+
+        return in_array($rolActual, $roles);
+    }
     // Indicar a Laravel Auth la columna exacta de la contraseña
     public function getAuthPassword()
     {

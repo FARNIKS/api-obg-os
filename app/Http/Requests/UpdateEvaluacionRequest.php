@@ -9,13 +9,11 @@ class UpdateEvaluacionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $usuario = $this->user();
+
+        return $usuario && $usuario->esAdmin();
     }
 
-    /**
-     * Prepara los datos antes de la validación.
-     * Convierte el camelCase del frontend a las columnas de SQL Server.
-     */
     protected function prepareForValidation(): void
     {
         $this->merge(array_filter([

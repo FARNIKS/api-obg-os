@@ -8,8 +8,11 @@ class StoreClienteRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $usuario = $this->user();
+
+        return $usuario && $usuario->esAdmin();
     }
+
 
     public function rules(): array
     {
