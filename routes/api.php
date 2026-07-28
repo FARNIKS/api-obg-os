@@ -16,17 +16,19 @@ use App\Http\Resources\UsuarioResource;
 
 /*
 |--------------------------------------------------------------------------
-| API Routes - Versión 1.0 (Con Borrado Lógico por ESTADO)
+| API Routes - Versión 1.0
 |--------------------------------------------------------------------------
 */
 
 Route::prefix('v1')->group(function () {
 
     // ----------------------------------------------------------------------
-    // 1. Autenticación (Pública)
+    // 1. Autenticación y Recuperación de Contraseña (Públicas)
     // ----------------------------------------------------------------------
     Route::post('login', [AuthController::class, 'login']);
     Route::post('cambiar-contrasena', [AuthController::class, 'cambiarContrasena']);
+    Route::post('solicitar-reset-password', [AuthController::class, 'solicitarResetPassword']);
+    Route::post('resetear-contrasena', [AuthController::class, 'resetearContrasena']);
 
     // ----------------------------------------------------------------------
     // 2. Rutas Protegidas por Sanctum
@@ -38,7 +40,7 @@ Route::prefix('v1')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
 
         // ------------------------------------------------------------------
-        // Consultas Generales / Catálogos (GET habilitado para todos)
+        // Consultas Generales / Catálogos (GET)
         // ------------------------------------------------------------------
         Route::get('puestos', [PuestoController::class, 'index']);
         Route::get('puestos/{puesto}', [PuestoController::class, 'show']);
@@ -52,22 +54,23 @@ Route::prefix('v1')->group(function () {
         Route::get('grupos', [GrupoController::class, 'index']);
         Route::get('grupos/{grupo}', [GrupoController::class, 'show']);
 
-        // Mis Evaluaciones y Respuesta de Objetivos (Usuario Autenticado)
+        // Mis Evaluaciones
         Route::get('mis-evaluaciones', [EvaluacionController::class, 'misEvaluaciones']);
         Route::post('evaluaciones/{id}/responder-objetivos', [EvaluacionController::class, 'responderObjetivos']);
 
         // ------------------------------------------------------------------
-        // Rutas Administrativas (Exclusivas ADMIN -> role:admin / ID_PUESTO = 1)
+        // Rutas Administrativas Exclusivas (role:admin)
         // ------------------------------------------------------------------
         Route::middleware('role:admin')->group(function () {
 
-            // Gestión de Usuarios (Creación con store, consulta y desactivación con destroy)
+            // Gestión de Usuarios
             Route::apiResource('usuarios', UsuarioController::class);
 
-            // Escritura, Actualización y Desactivación (destroy -> ESTADO = 0) de Catálogos
+            // Escritura de Catálogos
             Route::post('puestos', [PuestoController::class, 'store']);
             Route::put('puestos/{puesto}', [PuestoController::class, 'update']);
             Route::delete('puestos/{puesto}', [PuestoController::class, 'destroy']);
+            Route::post('/puestos/importar', [PuestoController::class, 'import']);
 
             Route::post('clientes', [ClienteController::class, 'store']);
             Route::put('clientes/{cliente}', [ClienteController::class, 'update']);
@@ -80,18 +83,17 @@ Route::prefix('v1')->group(function () {
             Route::post('grupos', [GrupoController::class, 'store']);
             Route::put('grupos/{grupo}', [GrupoController::class, 'update']);
             Route::delete('grupos/{grupo}', [GrupoController::class, 'destroy']);
+            Route::post('/grupos/importar', [GrupoController::class, 'import']);
 
-            // Acciones Administrativas de Evaluaciones
+            // Evaluaciones Admin
             Route::prefix('evaluaciones')->group(function () {
                 Route::post('{id}/aprobar-final', [EvaluacionController::class, 'registrarAprobacionFinal']);
 
-                // Sub-recursos anidados (Objetivos, DEMQ, MEJEN)
                 Route::apiResource('{evaluacion}/objetivos', EvaluacionObjetivoController::class);
                 Route::apiResource('{evaluacion}/demostraciones', EvaluacionDemqController::class);
                 Route::apiResource('{evaluacion}/mejoras', EvaluacionMejenController::class);
             });
 
-            // CRUD Global de Evaluaciones
             Route::apiResource('evaluaciones', EvaluacionController::class);
         });
     });

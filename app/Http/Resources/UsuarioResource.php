@@ -10,37 +10,40 @@ class UsuarioResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            'id'            => $this->ID,
-            'nombre'        => $this->NOMBRE,
-            'apellido1'     => $this->APELLIDO1,
-            'apellido2'     => $this->APELLIDO2,
+            'id'             => $this->ID,
+            'nombre'         => $this->NOMBRE,
+            'apellido1'      => $this->APELLIDO1,
+            'apellido2'      => $this->APELLIDO2,
             'nombreCompleto' => trim("{$this->NOMBRE} {$this->APELLIDO1} {$this->APELLIDO2}"),
-            'correo'        => $this->CORREO,
-            'cedula'        => $this->CEDULA,
-            'idPuesto'      => $this->ID_PUESTO,
-            'idPais'        => $this->ID_PAIS,
-            'idLider'       => $this->ID_LIDER,
-            'estado'        => $this->ESTADO,
-            'alias'         => $this->ALIAS,
-            'tAcceso'       => $this->TACCESO,
-            'idCliente'     => $this->ID_CLIENTE,
-            'correoPer'     => $this->CORREOPER,
-            'sexo'          => $this->SEXO,
-            'estatus'       => $this->ESTATUS,
-            'idGrupo'       => $this->ID_GRUPO,
-            'celular'       => $this->CELULAR,
-            'telOficina'    => $this->TELOFICINA,
-            'horario'       => $this->HORARIO,
-            'dirOficina'    => $this->DIROFICINA,
-            'fIngreso'      => $this->FINGRESO,
-            'fNacimiento'   => $this->FNACIMIENTO,
+            'correo'         => $this->CORREO,
+            'cedula'         => $this->CEDULA,
 
-            // Carga condicional de relaciones si vienen incluyentes en la consulta
-            'puesto'  => $this->whenLoaded('puesto'),
-            'pais'    => $this->whenLoaded('pais'),
-            'grupo'   => $this->whenLoaded('grupo'),
-            'cliente' => $this->whenLoaded('cliente'),
-            'lider'   => $this->whenLoaded('lider'),
+            // Relaciones: devolvemos la propiedad/nombre real en lugar de solo el ID
+            'puesto'  => $this->puesto?->NOMBRE ?? $this->ID_PUESTO,
+            'pais'    => $this->pais?->NOMBRE ?? $this->ID_PAIS,
+            'cliente' => $this->cliente?->NOMBRE_COMERCIAL ?? $this->ID_CLIENTE,
+            'grupo'   => $this->grupo?->NOMBRE ?? $this->ID_GRUPO,
+            'lider'   => $this->lider ? trim("{$this->lider->NOMBRE} {$this->lider->APELLIDO1}") : null,
+
+            // Traducción de códigos/estatus a texto legible
+            'sexo'    => match ($this->SEXO) {
+                'M' => 'Masculino',
+                'F' => 'Femenino',
+                default => 'No especificado'
+            },
+            'estado'  => $this->ESTADO == 1 ? 'Activo' : 'Inactivo',
+            'estatus' => $this->ESTATUS, // O usa match() si maneja códigos numéricos
+
+            // Datos de contacto y adicionales
+            'alias'       => $this->ALIAS,
+            'tAcceso'     => $this->TACCESO,
+            'correoPer'   => $this->CORREOPER,
+            'celular'     => $this->CELULAR,
+            'telOficina'  => $this->TELOFICINA,
+            'horario'     => $this->HORARIO,
+            'dirOficina'  => $this->DIROFICINA,
+            'fIngreso'    => $this->FINGRESO,
+            'fNacimiento' => $this->FNACIMIENTO,
         ];
     }
 }

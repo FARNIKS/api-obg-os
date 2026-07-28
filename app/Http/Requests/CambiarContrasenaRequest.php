@@ -8,9 +8,7 @@ class CambiarContrasenaRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $usuario = $this->user();
-
-        return $usuario && $usuario->esAdmin();
+        return true;
     }
 
     public function rules(): array

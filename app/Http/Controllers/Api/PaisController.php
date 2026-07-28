@@ -17,7 +17,7 @@ class PaisController extends Controller
      */
     public function index(): AnonymousResourceCollection
     {
-        $paises = Pais::all();
+        $paises = Pais::where('ESTADO', 1)->get();
         return PaisResource::collection($paises);
     }
 
@@ -80,8 +80,12 @@ class PaisController extends Controller
             return response()->json(['message' => 'País no encontrado'], 404);
         }
 
-        $pais->delete();
+        // Cambiamos el estado a 0 en lugar de eliminar el registro
+        $pais->ESTADO = 0;
+        $pais->save();
 
-        return response()->json(['message' => 'País eliminado correctamente'], 200);
+        return response()->json([
+            'message' => 'País desactivado correctamente'
+        ], 200);
     }
 }

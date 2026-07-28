@@ -3,9 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens; // 👈 1. IMPORTAR SANCTUM
 
 class Usuario extends Authenticatable
 {
+
+    use HasApiTokens; // 👈 2. AGREGAR EL TRAIT AQUÍ
+
     protected $table = 'USUARIOS';
     protected $primaryKey = 'ID';
     public $timestamps = false;
