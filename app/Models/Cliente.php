@@ -8,6 +8,10 @@ class Cliente extends Model
 {
     protected $table = 'CLIENTES';
     protected $primaryKey = 'ID';
+
+    public $incrementing = false;
+
+    protected $keyType = 'int';
     public $timestamps = false;
 
     protected $fillable = [
@@ -22,7 +26,23 @@ class Cliente extends Model
         'OBSERVACION',
         'ESTADO',
     ];
+    protected $attributes = [
+        'ESTADO' => 1,
+    ];
+    protected $casts = [
+        'ESTADO' => 'boolean',
+    ];
 
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($model) {
+            if (empty($model->ID)) {
+                $model->ID = self::max('ID') + 1;
+            }
+        });
+    }
     // Relaciones
     public function pais()
     {
