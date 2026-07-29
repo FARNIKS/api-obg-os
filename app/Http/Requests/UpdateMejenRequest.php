@@ -20,4 +20,10 @@ class UpdateMejenRequest extends FormRequest
             'MEJEN' => 'sometimes|required|string',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'MEJEN.required' => 'El campo MEJEN es obligatorio.',
+        ];
+    }
 }

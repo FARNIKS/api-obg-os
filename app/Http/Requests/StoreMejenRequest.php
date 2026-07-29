@@ -29,4 +29,12 @@ class StoreMejenRequest extends FormRequest
             'ID_VAL_EVA' => 'required|integer',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'MEJEN.required'      => 'El campo MEJEN es obligatorio.',
+            'ID_VAL_EVA.required' => 'El identificador de evaluación es obligatorio.',
+            'ID_VAL_EVA.integer'  => 'El identificador debe ser numérico.',
+        ];
+    }
 }

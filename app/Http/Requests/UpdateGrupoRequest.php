@@ -22,4 +22,12 @@ class UpdateGrupoRequest extends FormRequest
             'IDAX'   => 'nullable|string|max:10',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'NOMBRE.required' => 'El nombre del grupo es obligatorio.',
+            'NOMBRE.max'      => 'El nombre no puede superar los 100 caracteres.',
+            'IDAX.max'        => 'El campo IDAX no puede superar los 10 caracteres.',
+        ];
+    }
 }

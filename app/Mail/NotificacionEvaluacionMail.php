@@ -19,7 +19,8 @@ class NotificacionEvaluacionMail extends Mailable
 
     public function __construct(Evaluacion $evaluacion, string $tipoEvento, string $mensajeCustom = '')
     {
-        $this->evaluacion = $evaluacion;
+        // Cargamos las relaciones clave para garantizar que estén disponibles en la vista
+        $this->evaluacion = $evaluacion->loadMissing(['objetivos', 'usuario', 'lider']);
         $this->tipoEvento = $tipoEvento;
         $this->mensajeCustom = $mensajeCustom;
     }

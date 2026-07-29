@@ -20,4 +20,11 @@ class UpdatePaisRequest extends FormRequest
             'ESTADO' => 'nullable|integer',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'NOMBRE.required' => 'El nombre del país es obligatorio.',
+            'NOMBRE.max'      => 'El nombre del país no puede superar los 50 caracteres.',
+        ];
+    }
 }

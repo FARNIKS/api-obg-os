@@ -29,4 +29,22 @@ class StoreClienteRequest extends FormRequest
             'ESTADO'      => 'nullable|integer',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'NOMBRE.required'     => 'El nombre del cliente es obligatorio.',
+            'NOMBRE.max'          => 'El nombre no puede superar los 250 caracteres.',
+            'ID_PAIS.required'    => 'Debe seleccionar un país.',
+            'ID_PAIS.exists'      => 'El país seleccionado no es válido.',
+            'CONTACTO.max'        => 'El contacto no puede superar los 150 caracteres.',
+            'PUESTO.max'          => 'El puesto no puede superar los 150 caracteres.',
+            'CELULAR.max'         => 'El celular no puede superar los 50 caracteres.',
+            'TELOFICINA.max'      => 'El teléfono de oficina no puede superar los 50 caracteres.',
+            'CORREO.email'        => 'Debe ingresar una dirección de correo electrónico válida.',
+            'CORREO.max'          => 'El correo no puede superar los 150 caracteres.',
+            'ID_SUP.required'     => 'Debe asignar un supervisor.',
+            'ID_SUP.exists'       => 'El supervisor seleccionado no es válido.',
+            'OBSERVACION.max'     => 'La observación no puede superar los 500 caracteres.',
+        ];
+    }
 }

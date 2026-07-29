@@ -9,6 +9,8 @@ use App\Http\Requests\UpdateUsuarioRequest;
 use App\Http\Resources\UsuarioResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class UsuarioController extends Controller
 {
@@ -97,5 +99,75 @@ class UsuarioController extends Controller
         return response()->json([
             'message' => 'Usuario desactivado correctamente.'
         ], 200);
+    }
+
+    public function buscarLdap(Request $request): JsonResponse
+    {
+        $alias = trim($request->input('Alias', ''));
+
+        if (empty($alias) || strlen($alias) < 2) {
+            return response()->json([], 200);
+        }
+
+        if (!extension_loaded('ldap')) {
+            return response()->json(['error' => 'La extensión LDAP de PHP no está habilitada.'], 500);
+        }
+
+        try {
+            $ldapHost = env('LDAP_HOST', '10.0.7.92');
+            $LDAPCONN = @ldap_connect($ldapHost);
+
+            if (!$LDAPCONN) {
+                return response()->json(['error' => 'No se pudo conectar al servidor LDAP'], 500);
+            }
+
+            @ldap_set_option($LDAPCONN, LDAP_OPT_PROTOCOL_VERSION, 3);
+            @ldap_set_option($LDAPCONN, LDAP_OPT_REFERRALS, 0);
+            @ldap_set_option($LDAPCONN, LDAP_OPT_NETWORK_TIMEOUT, 4);
+            @ldap_set_option($LDAPCONN, LDAP_OPT_TIMELIMIT, 4);
+
+            $LDAPRDN = str_replace('/', '\\', env('LDAP_USER', 'CORP\adread'));
+            $LDAPPASS = env('LDAP_PASSWORD', 'RdT22134%');
+
+            $ldapBind = @ldap_bind($LDAPCONN, $LDAPRDN, $LDAPPASS);
+
+            if (!$ldapBind) {
+                $ldapError = ldap_error($LDAPCONN);
+                Log::error("LDAP Service Bind Failed in buscarLdap: " . $ldapError);
+                return response()->json(['error' => 'Falló la autenticación con el Active Directory'], 500);
+            }
+
+            $ldapBaseDn = env('LDAP_DN', 'DC=corp,DC=obgroup,DC=com');
+            $filter = "(&(objectCategory=person)(objectClass=user)(samaccountname=*$alias*))";
+
+            $result = @ldap_search($LDAPCONN, $ldapBaseDn, $filter);
+
+            if (!$result) {
+                @ldap_unbind($LDAPCONN);
+                return response()->json([], 200);
+            }
+
+            $entries = ldap_get_entries($LDAPCONN, $result);
+            $usuariosLdap = [];
+
+            for ($i = 0; $i < ($entries['count'] ?? 0); $i++) {
+                $usuariosLdap[] = [
+                    'alias'    => $entries[$i]['samaccountname'][0] ?? ($entries[$i]['sAMAccountName'][0] ?? ''),
+                    'nombre'   => $entries[$i]['givenname'][0] ?? ($entries[$i]['givenName'][0] ?? ''),
+                    'apellido' => $entries[$i]['sn'][0] ?? ($entries[$i]['sn'][0] ?? ''),
+                    'correo'   => $entries[$i]['mail'][0] ?? ($entries[$i]['mail'][0] ?? ''),
+                ];
+            }
+
+            @ldap_unbind($LDAPCONN);
+
+            return response()->json($usuariosLdap, 200);
+        } catch (\Exception $e) {
+            Log::error("Excepción en buscarLdap: " . $e->getMessage() . " en la línea " . $e->getLine());
+            return response()->json([
+                'error' => 'Error interno en la búsqueda LDAP',
+                'detalle' => $e->getMessage()
+            ], 500);
+        }
     }
 }
