@@ -24,4 +24,10 @@ class UpdateObjetivoRequest extends FormRequest
             'STATUSRMA'  => 'nullable|integer',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'OBJETIVO.required' => 'La descripción del objetivo es obligatoria.',
+        ];
+    }
 }

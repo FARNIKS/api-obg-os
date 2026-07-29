@@ -65,6 +65,7 @@ Route::prefix('v1')->group(function () {
 
             // Gestión de Usuarios
             Route::apiResource('usuarios', UsuarioController::class);
+            Route::get('/usuarios/ldap/buscar', [UsuarioController::class, 'buscarLdap']);
 
             // Escritura de Catálogos
             Route::post('puestos', [PuestoController::class, 'store']);

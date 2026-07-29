@@ -13,7 +13,6 @@ class StoreUsuarioRequest extends FormRequest
         return $usuario && $usuario->esAdmin();
     }
 
-
     public function rules(): array
     {
         return [
@@ -26,8 +25,9 @@ class StoreUsuarioRequest extends FormRequest
             'ID_PAIS'       => 'required|integer|exists:PAISES,ID',
             'ID_LIDER'      => 'nullable|integer|exists:USUARIOS,ID',
             'ESTADO'        => 'nullable|integer',
-            'CONTRASENA'    => 'required|string|min:6|max:250',
-            'ALIAS'         => 'nullable|string|max:50',
+
+            'CONTRASENA'    => 'required_if:TACCESO,2|nullable|string|min:6|max:250',
+            'ALIAS'         => 'nullable|string|max:50|unique:USUARIOS,ALIAS',
             'TACCESO'       => 'nullable|integer',
             'ID_CLIENTE'    => 'nullable|integer|exists:CLIENTES,ID',
             'CORREOPER'     => 'nullable|email|max:50',
@@ -41,6 +41,7 @@ class StoreUsuarioRequest extends FormRequest
             'TELCASA'       => 'nullable|string|max:100',
             'TELEMERG'      => 'nullable|string|max:100',
             'DIRCASA'       => 'nullable|string|max:500',
+            'PLACAVEHICULO' => 'nullable|string|max:200',
             'FINGRESO'      => 'nullable|date',
             'FNACIMIENTO'   => 'nullable|date',
             'PADRES'        => 'nullable|string|max:200',
@@ -48,7 +49,18 @@ class StoreUsuarioRequest extends FormRequest
             'USRSDK'        => 'nullable|string|max:100',
             'PERSONLIDHP'   => 'nullable|string|max:100',
             'PERSONEMAILHP' => 'nullable|string|max:100',
-            'PLACAVEHICULO' => 'nullable|string|max:200',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'ALIAS.unique' => 'El alias ingresado ya se encuentra registrado en el sistema. Por favor, elija otro.',
+            'CORREO.required' => 'El correo institucional es obligatorio.',
+            'CORREO.email' => 'Debe ingresar una dirección de correo electrónico válida.',
+            'CONTRASENA.required_if' => 'La contraseña es obligatoria para los usuarios externos.',
+            'ID_PUESTO.exists' => 'El puesto seleccionado no es válido.',
+            'ID_PAIS.exists' => 'El país seleccionado no es válido.',
         ];
     }
 }

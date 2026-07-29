@@ -54,7 +54,8 @@
 
         <p>Estimado(a)
             <strong>{{ $evaluacion->usuario->nombreCompleto ?? ($evaluacion->usuario->nombre ?? 'Colaborador') }}</strong>
-            / <strong>{{ $evaluacion->lider->nombreCompleto ?? ($evaluacion->lider->nombre ?? 'Líder') }}</strong>,</p>
+            / <strong>{{ $evaluacion->lider->nombreCompleto ?? ($evaluacion->lider->nombre ?? 'Líder') }}</strong>,
+        </p>
 
         <p>Se ha registrado un evento relevante en la evaluación con rango de fechas
             <strong>{{ \Carbon\Carbon::parse($evaluacion->FINICIO)->format('d/m/Y') }}</strong> a
@@ -63,9 +64,20 @@
 
         <p><strong>Evento registrado:</strong> {{ str_replace('_', ' ', strtoupper($tipoEvento)) }}</p>
 
-        @if (!empty($mensajeCustom))
-            <div class="alert">
-                <strong>Observaciones:</strong> {{ $mensajeCustom }}
+        @if ($evaluacion->relationLoaded('objetivos') && $evaluacion->objetivos->count() > 0)
+            <div style="margin-top: 20px;">
+                <h3 style="color: #0056b3; font-size: 14px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
+                    Objetivos Asociados:</h3>
+                <ul style="padding-left: 15px; font-size: 13px;">
+                    @foreach ($evaluacion->objetivos as $obj)
+                        <li style="margin-bottom: 8px;">
+                            <strong>{{ $obj->DESCRIPCION }}</strong>
+                            @if ($obj->METASESP)
+                                <br><span style="color: #555;">Meta: {{ $obj->METASESP }}</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 

@@ -20,4 +20,10 @@ class UpdateDemqRequest extends FormRequest
             'DEMQ' => 'sometimes|required|string',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'DEMQ.required' => 'El campo DEMQ es obligatorio.',
+        ];
+    }
 }

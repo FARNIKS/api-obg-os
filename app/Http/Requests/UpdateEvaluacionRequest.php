@@ -69,4 +69,19 @@ class UpdateEvaluacionRequest extends FormRequest
             'FAprobLider' => 'nullable|date',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'ID_USUARIO.required' => 'Debe seleccionar al usuario evaluado.',
+            'ID_USUARIO.exists'   => 'El usuario seleccionado no es válido en el sistema.',
+            'ID_LIDER.required'   => 'Debe seleccionar un líder.',
+            'ID_LIDER.exists'     => 'El líder seleccionado no es válido.',
+            'ID_AUTOR.exists'     => 'El autor seleccionado no es válido.',
+            'FINICIO.required'    => 'La fecha de inicio es obligatoria.',
+            'FINICIO.date'        => 'La fecha de inicio debe tener un formato válido.',
+            'FFIN.required'       => 'La fecha de fin es obligatoria.',
+            'FFIN.date'           => 'La fecha de fin debe tener un formato válido.',
+            'FFIN.after_or_equal' => 'La fecha de fin debe ser posterior o igual a la fecha de inicio.',
+        ];
+    }
 }

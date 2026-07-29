@@ -22,4 +22,12 @@ class UpdatePuestoRequest extends FormRequest
             'IDAX'   => 'nullable|string|max:10',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'NOMBRE.required' => 'El nombre del puesto es obligatorio.',
+            'NOMBRE.max'      => 'El nombre del puesto no puede superar los 100 caracteres.',
+            'IDAX.max'        => 'El campo IDAX no puede superar los 10 caracteres.',
+        ];
+    }
 }

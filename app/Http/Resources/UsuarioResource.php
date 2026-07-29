@@ -11,39 +11,61 @@ class UsuarioResource extends JsonResource
     {
         return [
             'id'             => $this->ID,
-            'nombre'         => $this->NOMBRE,
-            'apellido1'      => $this->APELLIDO1,
-            'apellido2'      => $this->APELLIDO2,
-            'nombreCompleto' => trim("{$this->NOMBRE} {$this->APELLIDO1} {$this->APELLIDO2}"),
-            'correo'         => $this->CORREO,
-            'cedula'         => $this->CEDULA,
+            'nombre'         => $this->NOMBRE ?? '',
+            'apellido1'      => $this->APELLIDO1 ?? '',
+            'apellido2'      => $this->APELLIDO2 ?? '',
+            'nombreCompleto' => trim("{$this->NOMBRE} {$this->APELLIDO1} {$this->APELLIDO2}") ?: 'N/A',
+            'correo'         => $this->CORREO ?? 'N/A',
+            'cedula'         => $this->CEDULA ?? 'N/A',
+            'alias'          => $this->ALIAS ?? 'N/A',
 
-            // Relaciones: devolvemos la propiedad/nombre real en lugar de solo el ID
-            'puesto'  => $this->puesto?->NOMBRE ?? $this->ID_PUESTO,
-            'pais'    => $this->pais?->NOMBRE ?? $this->ID_PAIS,
-            'cliente' => $this->cliente?->NOMBRE_COMERCIAL ?? $this->ID_CLIENTE,
-            'grupo'   => $this->grupo?->NOMBRE ?? $this->ID_GRUPO,
-            'lider'   => $this->lider ? trim("{$this->lider->NOMBRE} {$this->lider->APELLIDO1}") : null,
+            'puesto'         => $this->puesto?->NOMBRE ?? 'N/A',
+            'pais'           => $this->pais?->NOMBRE ?? 'N/A',
+            'cliente'        => $this->cliente?->NOMBRE ?? $this->cliente?->NOMBRE_COMERCIAL ?? 'N/A',
+            'grupo'          => $this->grupo?->NOMBRE ?? 'N/A',
+            'lider'          => $this->lider
+                ? trim("{$this->lider->NOMBRE} {$this->lider->APELLIDO1}")
+                : 'N/A',
 
-            // Traducción de códigos/estatus a texto legible
-            'sexo'    => match ($this->SEXO) {
-                'M' => 'Masculino',
-                'F' => 'Femenino',
-                default => 'No especificado'
+            'sexo'           => match ($this->SEXO) {
+                'M'     => 'Masculino',
+                'F'     => 'Femenino',
+                default => 'N/A'
             },
-            'estado'  => $this->ESTADO == 1 ? 'Activo' : 'Inactivo',
-            'estatus' => $this->ESTATUS, // O usa match() si maneja códigos numéricos
+            'tAcceso'        => match ((int) $this->TACCESO) {
+                1       => 'Interno',
+                2       => 'Externo',
+                default => 'N/A'
+            },
+            'estado'         => (bool) $this->ESTADO ? 'Activo' : 'Inactivo',
+            'estatus'        => $this->ESTATUS ?? 'N/A',
 
-            // Datos de contacto y adicionales
-            'alias'       => $this->ALIAS,
-            'tAcceso'     => $this->TACCESO,
-            'correoPer'   => $this->CORREOPER,
-            'celular'     => $this->CELULAR,
-            'telOficina'  => $this->TELOFICINA,
-            'horario'     => $this->HORARIO,
-            'dirOficina'  => $this->DIROFICINA,
-            'fIngreso'    => $this->FINGRESO,
-            'fNacimiento' => $this->FNACIMIENTO,
+            'idPuesto'       => $this->ID_PUESTO ?? null,
+            'idPais'         => $this->ID_PAIS ?? null,
+            'idCliente'      => $this->ID_CLIENTE ?? null,
+            'idGrupo'        => $this->ID_GRUPO ?? null,
+            'idLider'        => $this->ID_LIDER ?? null,
+            'codSexo'        => $this->SEXO ?? null,
+            'codTAcce'       => $this->TACCESO ?? null,
+            'codEstado'      => (bool) ($this->ESTADO ?? 0),
+
+            'correoPer'      => $this->CORREOPER ?? 'N/A',
+            'celular'        => $this->CELULAR ?? 'N/A',
+            'telOficina'     => $this->TELOFICINA ?? 'N/A',
+            'telCasa'        => $this->TELCASA ?? 'N/A',
+            'telEmerg'       => $this->TELEMERG ?? 'N/A',
+            'horario'        => $this->HORARIO ?? 'N/A',
+            'dirOficina'     => $this->DIROFICINA ?? 'N/A',
+            'dirCasa'        => $this->DIRCASA ?? 'N/A',
+            'padres'         => $this->PADRES ?? 'N/A',
+            'perVisita'      => $this->PERVISITA ?? 'N/A',
+            'usrSdk'         => $this->USRSDK ?? 'N/A',
+            'personLidHp'    => $this->PERSONLIDHP ?? 'N/A',
+            'personEmailHp'  => $this->PERSONEMAILHP ?? 'N/A',
+            'placaVehiculo'  => $this->PLACAVEHICULO ?? 'N/A',
+
+            'fIngreso'       => $this->FINGRESO ? $this->FINGRESO->format('Y-m-d') : 'N/A',
+            'fNacimiento'    => $this->FNACIMIENTO ? $this->FNACIMIENTO->format('Y-m-d') : 'N/A',
         ];
     }
 }

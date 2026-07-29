@@ -38,4 +38,12 @@ class StoreObjetivoRequest extends FormRequest
             'ID_AUTOR'      => 'required|integer|exists:USUARIOS,ID',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'DESCRIPCION.required' => 'La descripción del objetivo es obligatoria.',
+            'ID_AUTOR.required'    => 'El autor del objetivo es obligatorio.',
+            'ID_AUTOR.exists'      => 'El autor seleccionado no es válido.',
+        ];
+    }
 }

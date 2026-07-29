@@ -22,4 +22,12 @@ class StoreGrupoRequest extends FormRequest
             'IDAX'   => 'nullable|string|max:10',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'NOMBRE.required' => 'El nombre del grupo es obligatorio.',
+            'NOMBRE.max'      => 'El nombre no puede exceder los 100 caracteres.',
+            'IDAX.max'        => 'El identificador auxiliar (IDAX) no puede exceder los 10 caracteres.',
+        ];
+    }
 }

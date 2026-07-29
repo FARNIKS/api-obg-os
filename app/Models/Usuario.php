@@ -3,18 +3,29 @@
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Laravel\Sanctum\HasApiTokens; // 👈 1. IMPORTAR SANCTUM
+use Laravel\Sanctum\HasApiTokens;
 
 class Usuario extends Authenticatable
 {
-
-    use HasApiTokens; // 👈 2. AGREGAR EL TRAIT AQUÍ
+    use HasApiTokens;
 
     protected $table = 'USUARIOS';
     protected $primaryKey = 'ID';
+
+    // SQL Server no maneja autonumérico en esta tabla
+    public $incrementing = false;
+    protected $keyType = 'int';
     public $timestamps = false;
 
+    // Casteo directo de tipos para Carbon y Booleano
+    protected $casts = [
+        'FINGRESO'    => 'date',
+        'FNACIMIENTO' => 'date',
+        'ESTADO'      => 'boolean',
+    ];
+
     protected $fillable = [
+        'ID',
         'NOMBRE',
         'APELLIDO1',
         'APELLIDO2',
@@ -52,33 +63,47 @@ class Usuario extends Authenticatable
     protected $hidden = [
         'CONTRASENA',
     ];
+
+    protected $attributes = [
+        'ESTADO' => 1,
+    ];
+
+    /**
+     * Auto-incrementar ID al crear si no viene definido
+     */
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($model) {
+            if (empty($model->ID)) {
+                $model->ID = self::max('ID') + 1;
+            }
+        });
+    }
+
     public function esAdmin(): bool
     {
         return (int)$this->ID_PUESTO === 1;
     }
 
-    /**
-     * Comprueba si el usuario tiene uno de los roles permitidos.
-     */
     public function tieneRol(array ...$roles): bool
     {
-        // Si ID_PUESTO es 1, su rol es 'admin'
         $rolActual = $this->esAdmin() ? 'admin' : 'usuario';
 
-        // También podemos considerar si el usuario es evaluador/líder si tiene subordinados
         if (in_array('evaluador', $roles) && $this->subordinados()->exists()) {
             return true;
         }
 
         return in_array($rolActual, $roles);
     }
-    // Indicar a Laravel Auth la columna exacta de la contraseña
+
     public function getAuthPassword()
     {
         return $this->CONTRASENA;
     }
 
-    // --- Relaciones Pertenece A (FKs en USUARIOS) ---
+    // --- Relaciones Pertenece A ---
     public function puesto()
     {
         return $this->belongsTo(Puesto::class, 'ID_PUESTO', 'ID');
@@ -104,7 +129,7 @@ class Usuario extends Authenticatable
         return $this->belongsTo(Usuario::class, 'ID_LIDER', 'ID');
     }
 
-    // --- Relaciones Tiene Muchos (Registros creados/asociados) ---
+    // --- Relaciones Tiene Muchos ---
     public function subordinados()
     {
         return $this->hasMany(Usuario::class, 'ID_LIDER', 'ID');

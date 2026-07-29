@@ -29,4 +29,12 @@ class StoreDemqRequest extends FormRequest
             'ID_VAL_EVA' => 'required|integer',
         ];
     }
+    public function messages(): array
+    {
+        return [
+            'DEMQ.required'       => 'El campo DEMQ es obligatorio.',
+            'ID_VAL_EVA.required' => 'El identificador de validación de evaluación es obligatorio.',
+            'ID_VAL_EVA.integer'  => 'El campo de validación debe ser un número entero.',
+        ];
+    }
 }
