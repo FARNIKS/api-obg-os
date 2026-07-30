@@ -9,9 +9,11 @@ use App\Http\Controllers\Api\GrupoController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\PuestoController;
 use App\Http\Controllers\Api\EvaluacionController;
+use App\Http\Controllers\Api\EvaluacionRespuestaController;
 use App\Http\Controllers\Api\EvaluacionObjetivoController;
 use App\Http\Controllers\Api\EvaluacionDemqController;
 use App\Http\Controllers\Api\EvaluacionMejenController;
+use App\Http\Controllers\Api\AdjuntoController;
 use App\Http\Resources\UsuarioResource;
 
 /*
@@ -54,9 +56,26 @@ Route::prefix('v1')->group(function () {
         Route::get('grupos', [GrupoController::class, 'index']);
         Route::get('grupos/{grupo}', [GrupoController::class, 'show']);
 
-        // Mis Evaluaciones
+        Route::get('usuarios/activos', [UsuarioController::class, 'getUsuariosActivos']);
+
+        // ------------------------------------------------------------------
+        // Gestión de Adjuntos (Subida, Consulta por Registro y Eliminación)
+        // ------------------------------------------------------------------
+        Route::post('adjuntos', [AdjuntoController::class, 'upload']);
+        Route::get('adjuntos/registro/{idRegistro}', [AdjuntoController::class, 'getByRegistro']);
+        Route::delete('adjuntos/{id}', [AdjuntoController::class, 'destroy']);
+
+        // ------------------------------------------------------------------
+        // Mis Evaluaciones y Notificaciones de Correo
+        // ------------------------------------------------------------------
         Route::get('mis-evaluaciones', [EvaluacionController::class, 'misEvaluaciones']);
-        Route::post('evaluaciones/{id}/responder-objetivos', [EvaluacionController::class, 'responderObjetivos']);
+
+        // Disparador del correo con adjuntos
+        Route::post('evaluaciones/{id}/notificar', [EvaluacionRespuestaController::class, 'notificar']);
+        Route::post('evaluaciones/{id}/notificar-objetivos', [EvaluacionRespuestaController::class, 'enviarNotificacionObjetivos']);
+
+        // Procesar aceptación o rechazo de objetivos desde la app React
+        Route::post('evaluaciones/{id}/procesar-respuesta-web', [EvaluacionRespuestaController::class, 'procesarRespuestaWeb']);
 
         // ------------------------------------------------------------------
         // Rutas Administrativas Exclusivas (role:admin)
@@ -67,7 +86,7 @@ Route::prefix('v1')->group(function () {
             Route::apiResource('usuarios', UsuarioController::class);
             Route::get('/usuarios/ldap/buscar', [UsuarioController::class, 'buscarLdap']);
 
-            // Escritura de Catálogos
+            // Escritura e Importación de Catálogos
             Route::post('puestos', [PuestoController::class, 'store']);
             Route::put('puestos/{puesto}', [PuestoController::class, 'update']);
             Route::delete('puestos/{puesto}', [PuestoController::class, 'destroy']);
@@ -86,15 +105,31 @@ Route::prefix('v1')->group(function () {
             Route::delete('grupos/{grupo}', [GrupoController::class, 'destroy']);
             Route::post('/grupos/importar', [GrupoController::class, 'import']);
 
-            // Evaluaciones Admin
-            Route::prefix('evaluaciones')->group(function () {
-                Route::post('{id}/aprobar-final', [EvaluacionController::class, 'registrarAprobacionFinal']);
+            // --------------------------------------------------------------
+            // Evaluaciones & Sub-Recursos (Admin / Creación / Edición)
+            // --------------------------------------------------------------
+            Route::post('evaluaciones/{id}/aprobar-final', [EvaluacionController::class, 'registrarAprobacionFinal']);
 
-                Route::apiResource('{evaluacion}/objetivos', EvaluacionObjetivoController::class);
-                Route::apiResource('{evaluacion}/demostraciones', EvaluacionDemqController::class);
-                Route::apiResource('{evaluacion}/mejoras', EvaluacionMejenController::class);
-            });
+            // Sub-recursos anidados con mapeo explícito de variables
+            Route::apiResource('evaluaciones.objetivos', EvaluacionObjetivoController::class)
+                ->parameters([
+                    'evaluaciones' => 'evaluacionId',
+                    'objetivos'    => 'id'
+                ]);
 
+            Route::apiResource('evaluaciones.demostraciones', EvaluacionDemqController::class)
+                ->parameters([
+                    'evaluaciones'   => 'evaluacionId',
+                    'demostraciones' => 'id'
+                ]);
+
+            Route::apiResource('evaluaciones.mejoras', EvaluacionMejenController::class)
+                ->parameters([
+                    'evaluaciones' => 'evaluacionId',
+                    'mejoras'      => 'id'
+                ]);
+
+            // Recurso principal Evaluaciones
             Route::apiResource('evaluaciones', EvaluacionController::class);
         });
     });

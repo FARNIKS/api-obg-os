@@ -9,12 +9,19 @@ class UsuarioResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        // Limpiamos los "N/A" literales y los espacios dobles sobrantes
+        $nombreCompleto = trim(preg_replace('/\s+/', ' ', str_replace('N/A', '', "{$this->NOMBRE} {$this->APELLIDO1} {$this->APELLIDO2}")));
+
+        $nombreLider = $this->lider
+            ? trim(preg_replace('/\s+/', ' ', str_replace('N/A', '', "{$this->lider->NOMBRE} {$this->lider->APELLIDO1} {$this->lider->APELLIDO2}")))
+            : 'N/A';
+
         return [
             'id'             => $this->ID,
             'nombre'         => $this->NOMBRE ?? '',
             'apellido1'      => $this->APELLIDO1 ?? '',
             'apellido2'      => $this->APELLIDO2 ?? '',
-            'nombreCompleto' => trim("{$this->NOMBRE} {$this->APELLIDO1} {$this->APELLIDO2}") ?: 'N/A',
+            'nombreCompleto' => $nombreCompleto ?: 'N/A',
             'correo'         => $this->CORREO ?? 'N/A',
             'cedula'         => $this->CEDULA ?? 'N/A',
             'alias'          => $this->ALIAS ?? 'N/A',
@@ -23,9 +30,7 @@ class UsuarioResource extends JsonResource
             'pais'           => $this->pais?->NOMBRE ?? 'N/A',
             'cliente'        => $this->cliente?->NOMBRE ?? $this->cliente?->NOMBRE_COMERCIAL ?? 'N/A',
             'grupo'          => $this->grupo?->NOMBRE ?? 'N/A',
-            'lider'          => $this->lider
-                ? trim("{$this->lider->NOMBRE} {$this->lider->APELLIDO1}")
-                : 'N/A',
+            'lider'          => $nombreLider ?: 'N/A',
 
             'sexo'           => match ($this->SEXO) {
                 'M'     => 'Masculino',

@@ -13,9 +13,33 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class UsuarioController extends Controller
+
 {
     /**
-     * Listar usuarios con opción de incluir relaciones.
+     * Listar usuarios activos (excluyendo ID = 0 / Sistema / Admin) para selectores.
+     */
+    public function getUsuariosActivos(): JsonResponse
+    {
+        $usuarios = Usuario::where('ESTADO', 1) // O la condición de activo que uses
+            ->where('ID', '!=', 0) // Excluir cuenta de sistema si aplica
+            ->get()
+            ->map(function ($usuario) {
+                return [
+                    'id' => $usuario->ID ?? $usuario->id,
+                    'nombreCompleto' => trim(
+                        ($usuario->NOMBRE ?? $usuario->nombre ?? '') . ' ' .
+                            ($usuario->APELLIDO1 ?? $usuario->apellido1 ?? '') . ' ' .
+                            ($usuario->APELLIDO2 ?? $usuario->apellido2 ?? '')
+                    ),
+                ];
+            });
+
+        return response()->json([
+            'data' => $usuarios
+        ], 200);
+    }
+    /**
+     * Listar todos los usuarios con opción de incluir relaciones.
      */
     public function index(): AnonymousResourceCollection
     {
@@ -30,7 +54,6 @@ class UsuarioController extends Controller
     {
         $data = $request->validated();
 
-        // Encriptar contraseña si viene en la petición
         if (isset($data['CONTRASENA'])) {
             $data['CONTRASENA'] = bcrypt($data['CONTRASENA']);
         }

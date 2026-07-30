@@ -10,19 +10,22 @@ class StoreObjetivoRequest extends FormRequest
     {
         $usuario = $this->user();
 
-        return $usuario && $usuario->esAdmin();
+        // Permite la ejecución si el usuario está autenticado (puedes mantener tu método esAdmin si aplica)
+        return $usuario !== null;
     }
-
 
     protected function prepareForValidation(): void
     {
+        // Si el request no trae un ID_AUTOR, intentamos asignarlo del usuario autenticado o por defecto 1
+        $userId = $this->idAutor ?? $this->ID_AUTOR ?? optional($this->user())->ID ?? optional($this->user())->id ?? 1;
+
         $this->merge([
             'DESCRIPCION'   => $this->descripcion ?? $this->DESCRIPCION ?? $this->objetivo,
             'METASESP'      => $this->metasEsp ?? $this->METASESP ?? $this->meta,
             'ESTRATEGIAOBJ' => $this->estrategiaObj ?? $this->ESTRATEGIAOBJ ?? $this->estrategia,
             'MEDIDAOBJ'     => $this->medidaObj ?? $this->MEDIDAOBJ ?? $this->tiempoMed,
             'STATUSRMA'     => $this->statusRma ?? $this->STATUSRMA,
-            'ID_AUTOR'      => $this->idAutor ?? $this->ID_AUTOR ?? 1, // Usuario autor
+            'ID_AUTOR'      => $userId,
             'FCREACION'     => now()->format('Y-m-d H:i:s'),
         ]);
     }
@@ -38,12 +41,13 @@ class StoreObjetivoRequest extends FormRequest
             'ID_AUTOR'      => 'required|integer|exists:USUARIOS,ID',
         ];
     }
+
     public function messages(): array
     {
         return [
             'DESCRIPCION.required' => 'La descripción del objetivo es obligatoria.',
             'ID_AUTOR.required'    => 'El autor del objetivo es obligatorio.',
-            'ID_AUTOR.exists'      => 'El autor seleccionado no es válido.',
+            'ID_AUTOR.exists'      => 'El autor seleccionado no es válido en la tabla de usuarios.',
         ];
     }
 }

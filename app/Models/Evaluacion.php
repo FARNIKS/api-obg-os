@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB; // <--- AGREGA ESTA LÍNEA
+use Illuminate\Support\Facades\DB;
 
 class Evaluacion extends Model
 {
@@ -24,10 +24,22 @@ class Evaluacion extends Model
         'ESTADO',
     ];
 
+    /**
+     * Los atributos que deben ser casteados.
+     *
+     * @var array
+     */
+    protected $casts = [
+        'ESTADO' => 'integer', // O 'string' dependiendo de tu BD, ajusta si es booleano o entero.
+        'FINICIO' => 'datetime:Y-m-d H:i:s',
+        'FFIN' => 'datetime:Y-m-d H:i:s',
+        'FCREACION' => 'datetime:Y-m-d H:i:s',
+        'FMODIFICACION' => 'datetime:Y-m-d H:i:s',
+    ];
+
     protected static function booted(): void
     {
         static::creating(function ($evaluacion) {
-            // Al tener la importación arriba, esta línea ya no fallará:
             $lastId = DB::table('EVALUACIONES')->max('ID') ?? 0;
             $evaluacion->ID = $lastId + 1;
 
@@ -40,10 +52,12 @@ class Evaluacion extends Model
         });
     }
 
-
-
-
     // Relaciones
+
+    public function estadoModel()
+    {
+        return $this->belongsTo(Estado::class, 'ESTADO', 'ID');
+    }
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'ID_USUARIO', 'ID');

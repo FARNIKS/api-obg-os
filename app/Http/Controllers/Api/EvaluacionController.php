@@ -20,16 +20,25 @@ class EvaluacionController extends Controller
 {
     public function index(): AnonymousResourceCollection
     {
-        $evaluaciones = Evaluacion::with(['usuario', 'lider', 'objetivos', 'demq', 'mejen'])->get();
+        $evaluaciones = Evaluacion::with([
+            'usuario',
+            'lider',
+            'autor',
+            'estadoModel',
+            'objetivos',
+            'demq',
+            'mejen'
+        ])->get();
 
         return EvaluacionResource::collection($evaluaciones);
     }
 
     public function misEvaluaciones(Request $request): AnonymousResourceCollection
     {
-        $usuarioId = $request->user()->ID; // O auth()->id()
+        $usuarioId = $request->user()->ID;
 
-        $evaluaciones = Evaluacion::with(['usuario', 'lider', 'objetivos', 'demq', 'mejen'])
+        // Se agregó 'autor' aquí también
+        $evaluaciones = Evaluacion::with(['usuario', 'lider', 'autor', 'objetivos', 'demq', 'mejen'])
             ->where(function ($query) use ($usuarioId) {
                 $query->where('ID_USUARIO', $usuarioId)
                     ->orWhere('ID_LIDER', $usuarioId);

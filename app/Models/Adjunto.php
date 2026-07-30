@@ -10,6 +10,7 @@ class Adjunto extends Model
     protected $primaryKey = 'ID';
     public $timestamps = false;
 
+    public $incrementing = false;
     protected $fillable = [
         'IDREGISTRO',
         'TREGISTRO',
@@ -23,7 +24,18 @@ class Adjunto extends Model
         'RUTAURL',
         'IDGUID',
     ];
+    protected static function boot()
+    {
+        parent::boot();
 
+        // Antes de insertar un nuevo registro, calcula el ID consecutivo
+        static::creating(function ($model) {
+            if (empty($model->ID)) {
+                $maxId = static::max('ID') ?? 0;
+                $model->ID = $maxId + 1;
+            }
+        });
+    }
     public function tipoRegistro()
     {
         return $this->belongsTo(TipoRegistro::class, 'TREGISTRO', 'ID');

@@ -30,31 +30,35 @@ class UpdateEvaluacionRequest extends FormRequest
 
     public function rules(): array
     {
-        // Obtenemos el ID de la evaluación desde los parámetros de la ruta
-        $evaluacionId = $this->route('evaluacion') ?? $this->route('id');
+        // Obtenemos el ID de la evaluación desde la ruta o el request
+        $evaluacionId = $this->route('evaluacion') ?? $this->route('id') ?? $this->ID ?? $this->id;
 
         return [
-            'ID_USUARIO'  => 'sometimes|required|integer|exists:USUARIOS,IDUSUARIO',
-            'ID_LIDER'    => 'sometimes|required|integer|exists:USUARIOS,IDUSUARIO',
-            'ID_AUTOR'    => 'nullable|integer|exists:USUARIOS,IDUSUARIO',
+            'ID_USUARIO'  => 'sometimes|required|integer|exists:USUARIOS,ID',
+            'ID_LIDER'    => 'sometimes|required|integer|exists:USUARIOS,ID',
+            'ID_AUTOR'    => 'nullable|integer|exists:USUARIOS,ID',
             'FINICIO'     => 'sometimes|required|date',
             'FFIN'        => [
                 'sometimes',
                 'required',
                 'date',
                 'after_or_equal:FINICIO',
-                // Validación para evitar solapamiento excluyendo el ID actual
                 function ($attribute, $value, $fail) use ($evaluacionId) {
-                    $idUsuario = $this->ID_USUARIO ?? DB::table('EVALUACIONES')->where('IDEVALUACION', $evaluacionId)->value('ID_USUARIO');
-                    $fInicio   = $this->FINICIO ?? DB::table('EVALUACIONES')->where('IDEVALUACION', $evaluacionId)->value('FINICIO');
+                    // Cambiado 'IDEVALUACION' por 'ID' (o 'ID_EVALUACION' según corresponda)
+                    $idUsuario = $this->ID_USUARIO ?? DB::table('EVALUACIONES')->where('ID', $evaluacionId)->value('ID_USUARIO');
+                    $fInicio   = $this->FINICIO ?? DB::table('EVALUACIONES')->where('ID', $evaluacionId)->value('FINICIO');
 
-                    if ($idUsuario && $fInicio) {
+                    if ($idUsuario && $fInicio && $value) {
                         $exists = DB::table('EVALUACIONES')
                             ->where('ID_USUARIO', $idUsuario)
-                            ->where('IDEVALUACION', '!=', $evaluacionId)
+                            ->where('ID', '!=', $evaluacionId) // <-- Corrección de columna aquí
                             ->where(function ($query) use ($fInicio, $value) {
                                 $query->whereBetween('FINICIO', [$fInicio, $value])
-                                    ->orWhereBetween('FFIN', [$fInicio, $value]);
+                                    ->orWhereBetween('FFIN', [$fInicio, $value])
+                                    ->orWhere(function ($q) use ($fInicio, $value) {
+                                        $q->where('FINICIO', '<=', $fInicio)
+                                            ->where('FFIN', '>=', $value);
+                                    });
                             })
                             ->exists();
 
@@ -69,6 +73,7 @@ class UpdateEvaluacionRequest extends FormRequest
             'FAprobLider' => 'nullable|date',
         ];
     }
+
     public function messages(): array
     {
         return [

@@ -169,4 +169,12 @@ class Usuario extends Authenticatable
     {
         return $this->hasMany(Historico::class, 'ID_AUTOR', 'ID');
     }
+    public function getNombreCompletoAttribute()
+    {
+        return "{$this->nombre} {$this->apellido}";
+    }
+    public function adjuntos()
+    {
+        return $this->hasMany(Adjunto::class, 'IDAUTOR', 'ID');
+    }
 }

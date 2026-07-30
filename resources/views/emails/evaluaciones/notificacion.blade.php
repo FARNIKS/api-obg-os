@@ -4,88 +4,144 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Notificación de Evaluación</title>
+    <title>Gestión de Desempeño</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
-            background-color: #f9f9f9;
-            color: #333333;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
             margin: 0;
             padding: 20px;
         }
 
         .container {
             max-width: 600px;
-            background-color: #ffffff;
+            background: #ffffff;
             margin: 0 auto;
-            padding: 30px;
             border-radius: 8px;
-            border-top: 4px solid #0056b3;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
 
-        h2 {
-            color: #0056b3;
-            margin-top: 0;
-        }
-
-        .footer {
-            margin-top: 30px;
-            padding-top: 15px;
-            border-top: 1px solid #eeeeee;
-            font-size: 12px;
-            color: #777777;
+        .header {
+            background-color: #0f172a;
+            color: #ffffff;
+            padding: 20px 25px;
             text-align: center;
         }
 
-        .alert {
-            background-color: #f8d7da;
-            color: #721c24;
-            padding: 10px;
-            border-radius: 4px;
-            margin: 15px 0;
+        .header h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .content {
+            padding: 25px;
+            line-height: 1.6;
+        }
+
+        .attachment-box {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .instruction-box {
+            background-color: #f1f5f9;
+            border-left: 4px solid #2563eb;
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .instruction-box ol {
+            margin: 10px 0 0 0;
+            padding-left: 20px;
+        }
+
+        .instruction-box li {
+            margin-bottom: 8px;
+        }
+
+        .btn-container {
+            text-align: center;
+            margin: 25px 0 15px 0;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 28px;
+            background-color: #2563eb;
+            color: #ffffff !important;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .footer {
+            background-color: #f8fafc;
+            padding: 15px 25px;
+            text-align: center;
+            font-size: 12px;
+            color: #64748b;
+            border-top: 1px solid #e2e8f0;
         }
     </style>
 </head>
 
 <body>
     <div class="container">
-        <h2>Notificación de Evaluación de Desempeño</h2>
+        <div class="header">
+            <h2>Gestión de Desempeño</h2>
+        </div>
+        <div class="content">
+            <p>Estimado/a
+                <strong>{{ $evaluacion->usuario?->NOMBRES ?? ($evaluacion->usuario?->NOMBRE ?? 'Colaborador') }}</strong>,
+            </p>
 
-        <p>Estimado(a)
-            <strong>{{ $evaluacion->usuario->nombreCompleto ?? ($evaluacion->usuario->nombre ?? 'Colaborador') }}</strong>
-            / <strong>{{ $evaluacion->lider->nombreCompleto ?? ($evaluacion->lider->nombre ?? 'Líder') }}</strong>,
-        </p>
+            <p>Tu líder
+                <strong>{{ $evaluacion->lider?->NOMBRES ?? ($evaluacion->lider?->NOMBRE ?? 'Asignado') }}</strong>
+                ha registrado/actualizado la propuesta de objetivos para tu evaluación de desempeño del período
+                <strong>{{ $evaluacion->PERIODO ?? date('Y') }}</strong>.
+            </p>
 
-        <p>Se ha registrado un evento relevante en la evaluación con rango de fechas
-            <strong>{{ \Carbon\Carbon::parse($evaluacion->FINICIO)->format('d/m/Y') }}</strong> a
-            <strong>{{ \Carbon\Carbon::parse($evaluacion->FFIN)->format('d/m/Y') }}</strong>.
-        </p>
-
-        <p><strong>Evento registrado:</strong> {{ str_replace('_', ' ', strtoupper($tipoEvento)) }}</p>
-
-        @if ($evaluacion->relationLoaded('objetivos') && $evaluacion->objetivos->count() > 0)
-            <div style="margin-top: 20px;">
-                <h3 style="color: #0056b3; font-size: 14px; border-bottom: 1px solid #eee; padding-bottom: 5px;">
-                    Objetivos Asociados:</h3>
-                <ul style="padding-left: 15px; font-size: 13px;">
-                    @foreach ($evaluacion->objetivos as $obj)
-                        <li style="margin-bottom: 8px;">
-                            <strong>{{ $obj->DESCRIPCION }}</strong>
-                            @if ($obj->METASESP)
-                                <br><span style="color: #555;">Meta: {{ $obj->METASESP }}</span>
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
+            <div class="instruction-box">
+                <strong>📌 Instrucciones para completar la revisión:</strong>
+                <ol>
+                    <li>Ingrese a la plataforma corporativa con sus credenciales.</li>
+                    <li>Diríjase a la sección <strong>Mis Evaluaciones</strong>.</li>
+                    <li>Seleccione la evaluación correspondiente al período actual y haga clic en <strong>Ver / Revisar
+                            Objetivos</strong>.</li>
+                    <li>Verifique la lista de objetivos trazados.</li>
+                    <li>Al final del formulario encontrará dos opciones:
+                        <ul>
+                            <li><strong>[ Aceptar Objetivos ]:</strong> Si está de acuerdo con las metas y estrategias
+                                planteadas.</li>
+                            <li><strong>[ Rechazar Objetivos ]:</strong> Si requiere algún ajuste, indicando el motivo
+                                para que su líder realice las correcciones necesarias.</li>
+                        </ul>
+                    </li>
+                </ol>
             </div>
-        @endif
 
-        <p>Por favor, ingrese al sistema para revisar los detalles correspondientes.</p>
+            <div class="btn-container">
+                <a href="{{ env('FRONTEND_URL', 'http://localhost:5173') }}" class="btn" target="_blank">
+                    Ingresar a la Plataforma
+                </a>
+            </div>
 
+            <p style="font-size: 13px; color: #475569;">
+                <em><strong>Nota:</strong> Por favor complete este procedimiento a la brevedad para dar inicio formal al
+                    seguimiento de su desempeño.</em>
+            </p>
+        </div>
         <div class="footer">
-            <p>Este es un mensaje automático generado por la plataforma de Evaluaciones de OBGROUP. Por favor no
-                responda a este correo.</p>
+            Este es un correo automático puramente informativo. Por favor no responda a este mensaje.
         </div>
     </div>
 </body>

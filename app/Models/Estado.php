@@ -15,29 +15,8 @@ class Estado extends Model
         'IDTREGISTRO',
     ];
 
-    public function tipoRegistro()
+    public function evaluaciones()
     {
-        return $this->belongsTo(TipoRegistro::class, 'IDTREGISTRO', 'ID');
-    }
-
-    // Transiciones de estado (Relación N:M consigo misma a través de REL_ESTADOS)
-    public function estadosSiguientes()
-    {
-        return $this->belongsToMany(
-            Estado::class,
-            'REL_ESTADOS',
-            'ID_EST_INI',
-            'ID_EST_FIN'
-        );
-    }
-
-    public function estadosAnteriores()
-    {
-        return $this->belongsToMany(
-            Estado::class,
-            'REL_ESTADOS',
-            'ID_EST_FIN',
-            'ID_EST_INI'
-        );
+        return $this->hasMany(Evaluacion::class, 'ESTADO', 'ID');
     }
 }
