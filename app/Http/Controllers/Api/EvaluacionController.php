@@ -3,18 +3,18 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Evaluacion;
 use App\Http\Requests\StoreEvaluacionRequest;
 use App\Http\Requests\UpdateEvaluacionRequest;
 use App\Http\Resources\EvaluacionResource;
 use App\Mail\NotificacionEvaluacionMail;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use App\Mail\RevisionFinalEvaluacionMail;
 use Illuminate\Support\Facades\Storage;
+use App\Models\Evaluacion;
+use Illuminate\Http\Request;
 
 class EvaluacionController extends Controller
 {
@@ -33,19 +33,50 @@ class EvaluacionController extends Controller
         return EvaluacionResource::collection($evaluaciones);
     }
 
-    public function misEvaluaciones(Request $request): AnonymousResourceCollection
-    {
-        $usuarioId = $request->user()->ID;
 
-        // Se agregó 'autor' aquí también
-        $evaluaciones = Evaluacion::with(['usuario', 'lider', 'autor', 'objetivos', 'demq', 'mejen'])
-            ->where(function ($query) use ($usuarioId) {
-                $query->where('ID_USUARIO', $usuarioId)
-                    ->orWhere('ID_LIDER', $usuarioId);
-            })
+    public function getEvaluacionesComoColaborador($userId)
+    {
+        $evaluaciones = Evaluacion::with([
+            'usuario',
+            'lider',
+            'autor',
+            'estadoModel',
+            'objetivos',
+            'valores',
+            'demq',
+            'mejen'
+        ])
+            ->where('ID_USUARIO', $userId)
+            ->where('ID_LIDER', '!=', $userId)
             ->get();
 
-        return EvaluacionResource::collection($evaluaciones);
+        return response()->json($evaluaciones);
+    }
+    public function misEvaluaciones(Request $request)
+    {
+        $usuario = $request->user();
+        $usuarioId = (int) ($usuario->ID ?? $usuario->id ?? $usuario->getKey());
+
+        // Trae todas las evaluaciones donde el usuario participe (como Colaborador, Líder o Autor)
+        $evaluaciones = Evaluacion::with([
+            'usuario',
+            'lider',
+            'autor',
+            'estadoModel',
+            'objetivos',
+            'demq',
+            'mejen'
+        ])
+            ->where('ID_USUARIO', $usuarioId)
+            ->orWhere('ID_LIDER', $usuarioId)
+            ->orWhere('ID_AUTOR', $usuarioId)
+            ->get();
+
+        // Devuelve la colección raw en JSON directo (evita bloqueos del Resource)
+        return response()->json([
+            'success' => true,
+            'data'    => $evaluaciones
+        ], 200);
     }
 
     public function store(StoreEvaluacionRequest $request): JsonResponse

@@ -25,14 +25,35 @@ class NotificacionEvaluacionMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Notificación de Evaluación',
+            subject: 'Notificación de Evaluación de Desempeño',
         );
     }
 
     public function content(): Content
     {
+        // Procesamos los nombres completos usando la misma estructura de tus Resources
+        $usuario = $this->evaluacion->usuario;
+        $nombreUsuario = $usuario && $usuario->exists
+            ? trim("{$usuario->NOMBRE} {$usuario->APELLIDO1} {$usuario->APELLIDO2}")
+            : 'Colaborador';
+
+        $lider = $this->evaluacion->lider;
+        $nombreLider = $lider && $lider->exists
+            ? trim("{$lider->NOMBRE} {$lider->APELLIDO1} {$lider->APELLIDO2}")
+            : 'Líder Asignado';
+
+        // Formateamos las fechas de inicio y fin de la evaluación de forma segura
+        $fInicio = optional($this->evaluacion->FINICIO)?->format('d/m/Y') ?? $this->evaluacion->FINICIO;
+        $fFin = optional($this->evaluacion->FFIN)?->format('d/m/Y') ?? $this->evaluacion->FFIN;
+
         return new Content(
             view: 'emails.evaluaciones.notificacion',
+            with: [
+                'nombreUsuario' => $nombreUsuario,
+                'nombreLider' => $nombreLider,
+                'fInicio' => $fInicio,
+                'fFin' => $fFin,
+            ]
         );
     }
 

@@ -66,16 +66,14 @@ Route::prefix('v1')->group(function () {
         Route::delete('adjuntos/{id}', [AdjuntoController::class, 'destroy']);
 
         // ------------------------------------------------------------------
-        // Mis Evaluaciones y Notificaciones de Correo
+        // Mis Evaluaciones (Rutas Estáticas de Consulta)
         // ------------------------------------------------------------------
-        Route::get('mis-evaluaciones', [EvaluacionController::class, 'misEvaluaciones']);
 
-        // Disparador del correo con adjuntos
-        Route::post('evaluaciones/{id}/notificar', [EvaluacionRespuestaController::class, 'notificar']);
-        Route::post('evaluaciones/{id}/notificar-objetivos', [EvaluacionRespuestaController::class, 'enviarNotificacionObjetivos']);
-
-        // Procesar aceptación o rechazo de objetivos desde la app React
-        Route::post('evaluaciones/{id}/procesar-respuesta-web', [EvaluacionRespuestaController::class, 'procesarRespuestaWeb']);
+        Route::get('evaluaciones/colaborador/{userId}', [EvaluacionController::class, 'getEvaluacionesComoColaborador']);    // Workflows de Notificaciones (Fase 1 y Fase 2)
+        Route::post('evaluaciones/{id}/notificar', [EvaluacionRespuestaController::class, 'notificar'])->whereNumber('id');
+        Route::post('evaluaciones/{id}/notificar-objetivos', [EvaluacionRespuestaController::class, 'enviarNotificacionObjetivos'])->whereNumber('id');
+        Route::post('evaluaciones/{id}/procesar-respuesta-web', [EvaluacionRespuestaController::class, 'procesarRespuestaWeb'])->whereNumber('id');
+        Route::post('evaluaciones/{id}/reenviar-ajustados', [EvaluacionRespuestaController::class, 'reenviarObjetivosAjustados'])->whereNumber('id');
 
         // ------------------------------------------------------------------
         // Rutas Administrativas Exclusivas (role:admin)
@@ -84,13 +82,13 @@ Route::prefix('v1')->group(function () {
 
             // Gestión de Usuarios
             Route::apiResource('usuarios', UsuarioController::class);
-            Route::get('/usuarios/ldap/buscar', [UsuarioController::class, 'buscarLdap']);
+            Route::get('usuarios/ldap/buscar', [UsuarioController::class, 'buscarLdap']);
 
             // Escritura e Importación de Catálogos
             Route::post('puestos', [PuestoController::class, 'store']);
             Route::put('puestos/{puesto}', [PuestoController::class, 'update']);
             Route::delete('puestos/{puesto}', [PuestoController::class, 'destroy']);
-            Route::post('/puestos/importar', [PuestoController::class, 'import']);
+            Route::post('puestos/importar', [PuestoController::class, 'import']);
 
             Route::post('clientes', [ClienteController::class, 'store']);
             Route::put('clientes/{cliente}', [ClienteController::class, 'update']);
@@ -103,34 +101,37 @@ Route::prefix('v1')->group(function () {
             Route::post('grupos', [GrupoController::class, 'store']);
             Route::put('grupos/{grupo}', [GrupoController::class, 'update']);
             Route::delete('grupos/{grupo}', [GrupoController::class, 'destroy']);
-            Route::post('/grupos/importar', [GrupoController::class, 'import']);
+            Route::post('grupos/importar', [GrupoController::class, 'import']);
 
             // --------------------------------------------------------------
             // Evaluaciones & Sub-Recursos (Admin / Creación / Edición)
             // --------------------------------------------------------------
-            Route::post('evaluaciones/{id}/aprobar-final', [EvaluacionController::class, 'registrarAprobacionFinal']);
+            Route::post('evaluaciones/{id}/aprobar-final', [EvaluacionController::class, 'registrarAprobacionFinal'])->whereNumber('id');
+
+
 
             // Sub-recursos anidados con mapeo explícito de variables
             Route::apiResource('evaluaciones.objetivos', EvaluacionObjetivoController::class)
                 ->parameters([
                     'evaluaciones' => 'evaluacionId',
                     'objetivos'    => 'id'
-                ]);
+                ])->whereNumber('evaluacionId')->whereNumber('id');
 
             Route::apiResource('evaluaciones.demostraciones', EvaluacionDemqController::class)
                 ->parameters([
                     'evaluaciones'   => 'evaluacionId',
                     'demostraciones' => 'id'
-                ]);
+                ])->whereNumber('evaluacionId')->whereNumber('id');
 
             Route::apiResource('evaluaciones.mejoras', EvaluacionMejenController::class)
                 ->parameters([
                     'evaluaciones' => 'evaluacionId',
                     'mejoras'      => 'id'
-                ]);
+                ])->whereNumber('evaluacionId')->whereNumber('id');
 
-            // Recurso principal Evaluaciones
-            Route::apiResource('evaluaciones', EvaluacionController::class);
+            // Recurso principal Evaluaciones (Protegido para admitir solo IDs numéricos)
+            Route::apiResource('evaluaciones', EvaluacionController::class)
+                ->whereNumber('evaluacion');
         });
     });
 });

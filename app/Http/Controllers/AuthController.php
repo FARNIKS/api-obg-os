@@ -194,7 +194,7 @@ class AuthController extends Controller
                 ]
             );
 
-            $frontendUrl = config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:5173'));
+            $frontendUrl = rtrim(config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:5173')), '/');
             $resetUrl = "{$frontendUrl}/reset-password?token={$plainToken}&email=" . urlencode($email);
 
             $nombreUsuario = trim("{$usuario->NOMBRE} {$usuario->APELLIDO1}") ?: $usuario->ALIAS;

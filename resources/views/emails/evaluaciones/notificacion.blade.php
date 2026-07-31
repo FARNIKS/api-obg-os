@@ -42,14 +42,6 @@
             line-height: 1.6;
         }
 
-        .attachment-box {
-            background-color: #f0fdf4;
-            border: 1px solid #bbf7d0;
-            padding: 12px 16px;
-            border-radius: 6px;
-            margin-bottom: 20px;
-        }
-
         .instruction-box {
             background-color: #f1f5f9;
             border-left: 4px solid #2563eb;
@@ -100,14 +92,11 @@
             <h2>Gestión de Desempeño</h2>
         </div>
         <div class="content">
-            <p>Estimado/a
-                <strong>{{ $evaluacion->usuario?->NOMBRES ?? ($evaluacion->usuario?->NOMBRE ?? 'Colaborador') }}</strong>,
-            </p>
+            <p>Estimado/a <strong>{{ $nombreUsuario }}</strong>,</p>
 
-            <p>Tu líder
-                <strong>{{ $evaluacion->lider?->NOMBRES ?? ($evaluacion->lider?->NOMBRE ?? 'Asignado') }}</strong>
-                ha registrado/actualizado la propuesta de objetivos para tu evaluación de desempeño del período
-                <strong>{{ $evaluacion->PERIODO ?? date('Y') }}</strong>.
+            <p>Tu líder <strong>{{ $nombreLider }}</strong> ha registrado/actualizado la propuesta de objetivos para tu
+                evaluación de desempeño, correspondiente al período comprendido
+                <strong>del {{ $fInicio }} al {{ $fFin }}</strong>.
             </p>
 
             <div class="instruction-box">
@@ -115,7 +104,7 @@
                 <ol>
                     <li>Ingrese a la plataforma corporativa con sus credenciales.</li>
                     <li>Diríjase a la sección <strong>Mis Evaluaciones</strong>.</li>
-                    <li>Seleccione la evaluación correspondiente al período actual y haga clic en <strong>Ver / Revisar
+                    <li>Seleccione la evaluación correspondiente y haga clic en <strong>Ver / Revisar
                             Objetivos</strong>.</li>
                     <li>Verifique la lista de objetivos trazados.</li>
                     <li>Al final del formulario encontrará dos opciones:
