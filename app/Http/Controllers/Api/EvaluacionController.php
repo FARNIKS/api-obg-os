@@ -57,7 +57,7 @@ class EvaluacionController extends Controller
         $usuario = $request->user();
         $usuarioId = (int) ($usuario->ID ?? $usuario->id ?? $usuario->getKey());
 
-        // Trae todas las evaluaciones donde el usuario participe (como Colaborador, Líder o Autor)
+        // Filtramos ÚNICAMENTE las evaluaciones donde el usuario autenticado es el Líder
         $evaluaciones = Evaluacion::with([
             'usuario',
             'lider',
@@ -67,15 +67,13 @@ class EvaluacionController extends Controller
             'demq',
             'mejen'
         ])
-            ->where('ID_USUARIO', $usuarioId)
-            ->orWhere('ID_LIDER', $usuarioId)
-            ->orWhere('ID_AUTOR', $usuarioId)
+            ->where('ID_LIDER', $usuarioId)
             ->get();
 
-        // Devuelve la colección raw en JSON directo (evita bloqueos del Resource)
+        // Retornamos utilizando EvaluacionResource::collection() para mantener el mismo formato
         return response()->json([
             'success' => true,
-            'data'    => $evaluaciones
+            'data'    => EvaluacionResource::collection($evaluaciones)
         ], 200);
     }
 

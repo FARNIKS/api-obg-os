@@ -17,31 +17,50 @@ class UpdateObjetivoRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'DESCRIPCION'   => $this->descripcion ?? $this->DESCRIPCION ?? $this->objetivo ?? $this->OBJETIVO,
-            'METASESP'      => $this->metasEsp ?? $this->METASESP ?? $this->meta ?? $this->META,
-            'ESTRATEGIAOBJ' => $this->estrategiaObj ?? $this->ESTRATEGIAOBJ ?? $this->estrategia ?? $this->ESTRATEGIA,
-            'MEDIDAOBJ'     => $this->medidaObj ?? $this->MEDIDAOBJ ?? $this->tiempoMed ?? $this->TIEMPOMED,
-            'STATUSRMA'     => $this->statusRma ?? $this->STATUSRMA,
-        ]);
+        $dataToMerge = [];
+
+        // Solo mapeamos el campo si viene presente en la petición
+        if ($this->hasAny(['descripcion', 'DESCRIPCION', 'objetivo', 'OBJETIVO'])) {
+            $dataToMerge['DESCRIPCION'] = $this->descripcion ?? $this->DESCRIPCION ?? $this->objetivo ?? $this->OBJETIVO;
+        }
+
+        if ($this->hasAny(['metasEsp', 'METASESP', 'meta', 'META'])) {
+            $dataToMerge['METASESP'] = $this->metasEsp ?? $this->METASESP ?? $this->meta ?? $this->META;
+        }
+
+        if ($this->hasAny(['estrategiaObj', 'ESTRATEGIAOBJ', 'estrategia', 'ESTRATEGIA'])) {
+            $dataToMerge['ESTRATEGIAOBJ'] = $this->estrategiaObj ?? $this->ESTRATEGIAOBJ ?? $this->estrategia ?? $this->ESTRATEGIA;
+        }
+
+        if ($this->hasAny(['medidaObj', 'MEDIDAOBJ', 'tiempoMed', 'TIEMPOMED'])) {
+            $dataToMerge['MEDIDAOBJ'] = $this->medidaObj ?? $this->MEDIDAOBJ ?? $this->tiempoMed ?? $this->TIEMPOMED;
+        }
+
+        if ($this->hasAny(['statusRma', 'STATUSRMA'])) {
+            $dataToMerge['STATUSRMA'] = $this->statusRma ?? $this->STATUSRMA;
+        }
+
+        if (!empty($dataToMerge)) {
+            $this->merge($dataToMerge);
+        }
     }
 
     public function rules(): array
     {
         // Se validan directamente los nombres de las columnas reales en BD
         return [
-            'DESCRIPCION'   => 'sometimes|required|string',
-            'METASESP'      => 'nullable|string',
-            'ESTRATEGIAOBJ' => 'nullable|string',
-            'MEDIDAOBJ'     => 'nullable|string',
-            'STATUSRMA'     => 'nullable|string',
+            'DESCRIPCION'   => 'sometimes|nullable|string',
+            'METASESP'      => 'sometimes|nullable|string',
+            'ESTRATEGIAOBJ' => 'sometimes|nullable|string',
+            'MEDIDAOBJ'     => 'sometimes|nullable|string',
+            'STATUSRMA'     => 'sometimes|nullable|string',
         ];
     }
 
     public function messages(): array
     {
         return [
-            'DESCRIPCION.required' => 'La descripción del objetivo es obligatoria.',
+            'DESCRIPCION.string' => 'La descripción debe ser una cadena de texto válida.',
         ];
     }
 }

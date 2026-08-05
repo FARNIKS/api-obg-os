@@ -68,7 +68,7 @@ Route::prefix('v1')->group(function () {
         // ------------------------------------------------------------------
         // Mis Evaluaciones (Rutas Estáticas de Consulta)
         // ------------------------------------------------------------------
-
+        Route::get('/evaluaciones/mis-evaluaciones', [EvaluacionController::class, 'misEvaluaciones']);
         Route::get('evaluaciones/colaborador/{userId}', [EvaluacionController::class, 'getEvaluacionesComoColaborador']);    // Workflows de Notificaciones (Fase 1 y Fase 2)
         Route::post('evaluaciones/{id}/notificar', [EvaluacionRespuestaController::class, 'notificar'])->whereNumber('id');
         Route::post('evaluaciones/{id}/notificar-objetivos', [EvaluacionRespuestaController::class, 'enviarNotificacionObjetivos'])->whereNumber('id');
@@ -107,7 +107,7 @@ Route::prefix('v1')->group(function () {
             // Evaluaciones & Sub-Recursos (Admin / Creación / Edición)
             // --------------------------------------------------------------
             Route::post('evaluaciones/{id}/aprobar-final', [EvaluacionController::class, 'registrarAprobacionFinal'])->whereNumber('id');
-
+            Route::post('/evaluaciones/{id}/notificar-rma', [EvaluacionRespuestaController::class, 'notificarRma']);
 
 
             // Sub-recursos anidados con mapeo explícito de variables
