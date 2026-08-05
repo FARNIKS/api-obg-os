@@ -37,12 +37,12 @@ Route::prefix('v1')->group(function () {
     // ----------------------------------------------------------------------
     Route::middleware('auth:sanctum')->group(function () {
 
-        // Perfil y Sesión
+        // --- Perfil y Sesión ---
         Route::get('user', fn(Request $request) => new UsuarioResource($request->user()));
         Route::post('logout', [AuthController::class, 'logout']);
 
         // ------------------------------------------------------------------
-        // Consultas Generales / Catálogos (GET)
+        // Consultas Generales / Catálogos (Lectura)
         // ------------------------------------------------------------------
         Route::get('puestos', [PuestoController::class, 'index']);
         Route::get('puestos/{puesto}', [PuestoController::class, 'show']);
@@ -59,36 +59,53 @@ Route::prefix('v1')->group(function () {
         Route::get('usuarios/activos', [UsuarioController::class, 'getUsuariosActivos']);
 
         // ------------------------------------------------------------------
-        // Gestión de Adjuntos (Subida, Consulta por Registro y Eliminación)
+        // Módulo de Adjuntos (Optimizado para React)
         // ------------------------------------------------------------------
-        Route::post('adjuntos', [AdjuntoController::class, 'upload']);
-        Route::get('adjuntos/registro/{idRegistro}', [AdjuntoController::class, 'getByRegistro']);
-        Route::delete('adjuntos/{id}', [AdjuntoController::class, 'destroy']);
+        Route::prefix('adjuntos')->group(function () {
+            // Consulta de adjuntos con soporte de query params: ?tRegistro=2&esPublico=1
+            Route::get('registro/{idRegistro}', [AdjuntoController::class, 'getByRegistro'])->whereNumber('idRegistro');
+            Route::get('/', [AdjuntoController::class, 'index']);
+
+            // Subida de archivos (individual o lote)
+            Route::post('upload', [AdjuntoController::class, 'upload']);
+            Route::post('/', [AdjuntoController::class, 'store']);
+
+            // Eliminación física y lógica por ID
+            Route::delete('{id}', [AdjuntoController::class, 'destroy'])->whereNumber('id');
+        });
 
         // ------------------------------------------------------------------
-        // Mis Evaluaciones (Rutas Estáticas de Consulta)
+        // Evaluaciones - Consultas y Workflows del Usuario / Colaborador
         // ------------------------------------------------------------------
-        Route::get('/evaluaciones/mis-evaluaciones', [EvaluacionController::class, 'misEvaluaciones']);
-        Route::get('evaluaciones/colaborador/{userId}', [EvaluacionController::class, 'getEvaluacionesComoColaborador']);    // Workflows de Notificaciones (Fase 1 y Fase 2)
-        Route::post('evaluaciones/{id}/notificar', [EvaluacionRespuestaController::class, 'notificar'])->whereNumber('id');
-        Route::post('evaluaciones/{id}/notificar-objetivos', [EvaluacionRespuestaController::class, 'enviarNotificacionObjetivos'])->whereNumber('id');
-        Route::post('evaluaciones/{id}/procesar-respuesta-web', [EvaluacionRespuestaController::class, 'procesarRespuestaWeb'])->whereNumber('id');
-        Route::post('evaluaciones/{id}/reenviar-ajustados', [EvaluacionRespuestaController::class, 'reenviarObjetivosAjustados'])->whereNumber('id');
+        Route::prefix('evaluaciones')->group(function () {
+            // Endpoints estáticos de consulta
+            Route::get('mis-evaluaciones', [EvaluacionController::class, 'misEvaluaciones']);
+            Route::get('colaborador/{userId}', [EvaluacionController::class, 'getEvaluacionesComoColaborador'])->whereNumber('userId');
+
+            // Workflows, Acciones y Respuestas (Fases 1, 2, RMA y Paso 0)
+            Route::post('{id}/notificar', [EvaluacionRespuestaController::class, 'notificar'])->whereNumber('id');
+            Route::post('{id}/notificar-objetivos', [EvaluacionRespuestaController::class, 'enviarNotificacionObjetivos'])->whereNumber('id');
+            Route::post('{id}/notificar-rma', [EvaluacionRespuestaController::class, 'notificarRma'])->whereNumber('id');
+            Route::post('{id}/procesar-respuesta-web', [EvaluacionRespuestaController::class, 'procesarRespuestaWeb'])->whereNumber('id');
+            Route::post('{id}/reenviar-ajustados', [EvaluacionRespuestaController::class, 'reenviarObjetivosAjustados'])->whereNumber('id');
+            Route::post('{id}/revision-final-paso0', [EvaluacionRespuestaController::class, 'habilitarRevisionFinalPaso0'])->whereNumber('id');
+            Route::post('{id}/aprobar-final', [EvaluacionController::class, 'registrarAprobacionFinal'])->whereNumber('id');
+        });
 
         // ------------------------------------------------------------------
         // Rutas Administrativas Exclusivas (role:admin)
         // ------------------------------------------------------------------
         Route::middleware('role:admin')->group(function () {
 
-            // Gestión de Usuarios
-            Route::apiResource('usuarios', UsuarioController::class);
+            // Gestión de Usuarios e Integración LDAP
             Route::get('usuarios/ldap/buscar', [UsuarioController::class, 'buscarLdap']);
+            Route::apiResource('usuarios', UsuarioController::class);
 
             // Escritura e Importación de Catálogos
+            Route::post('puestos/importar', [PuestoController::class, 'import']);
             Route::post('puestos', [PuestoController::class, 'store']);
             Route::put('puestos/{puesto}', [PuestoController::class, 'update']);
             Route::delete('puestos/{puesto}', [PuestoController::class, 'destroy']);
-            Route::post('puestos/importar', [PuestoController::class, 'import']);
 
             Route::post('clientes', [ClienteController::class, 'store']);
             Route::put('clientes/{cliente}', [ClienteController::class, 'update']);
@@ -98,19 +115,16 @@ Route::prefix('v1')->group(function () {
             Route::put('paises/{pais}', [PaisController::class, 'update']);
             Route::delete('paises/{pais}', [PaisController::class, 'destroy']);
 
+            Route::post('grupos/importar', [GrupoController::class, 'import']);
             Route::post('grupos', [GrupoController::class, 'store']);
             Route::put('grupos/{grupo}', [GrupoController::class, 'update']);
             Route::delete('grupos/{grupo}', [GrupoController::class, 'destroy']);
-            Route::post('grupos/importar', [GrupoController::class, 'import']);
 
             // --------------------------------------------------------------
-            // Evaluaciones & Sub-Recursos (Admin / Creación / Edición)
+            // Evaluaciones & Sub-Recursos (CRUD Admin)
             // --------------------------------------------------------------
-            Route::post('evaluaciones/{id}/aprobar-final', [EvaluacionController::class, 'registrarAprobacionFinal'])->whereNumber('id');
-            Route::post('/evaluaciones/{id}/notificar-rma', [EvaluacionRespuestaController::class, 'notificarRma']);
 
-
-            // Sub-recursos anidados con mapeo explícito de variables
+            // Sub-recursos anidados para CRUD de Objetivos, Demostraciones y Mejoras
             Route::apiResource('evaluaciones.objetivos', EvaluacionObjetivoController::class)
                 ->parameters([
                     'evaluaciones' => 'evaluacionId',
@@ -129,7 +143,7 @@ Route::prefix('v1')->group(function () {
                     'mejoras'      => 'id'
                 ])->whereNumber('evaluacionId')->whereNumber('id');
 
-            // Recurso principal Evaluaciones (Protegido para admitir solo IDs numéricos)
+            // Recurso principal Evaluaciones (CRUD completo)
             Route::apiResource('evaluaciones', EvaluacionController::class)
                 ->whereNumber('evaluacion');
         });

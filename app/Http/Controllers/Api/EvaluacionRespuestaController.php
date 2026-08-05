@@ -9,9 +9,11 @@ use App\Models\Evaluacion;
 use App\Models\Adjunto;
 use App\Mail\NotificacionEvaluacionMail;
 use App\Mail\RespuestaObjetivosMail;
-use App\Mail\NotificacionRmaMail; // Mailable de Revisión de Medio Año
+use App\Mail\NotificacionRmaMail;
+use App\Mail\SolicitudAutoevaluacionMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
 
 class EvaluacionRespuestaController extends Controller
 {
@@ -19,12 +21,24 @@ class EvaluacionRespuestaController extends Controller
 
     // Define el ID numérico del estado "Revisión de Medio Año" en tu base de datos
     const ESTADO_REVISION_MEDIO_ANO = 5;
+    const ESTADO_REVISION_FINAL_PASO_0 = 6;
 
     /**
-     * Notifica por correo al Colaborador y adjunta los archivos vinculados en la tabla ADJUNTOS (Fase 1)
+     * Notifica por correo al Colaborador y procesa/adjunta los archivos vinculados en la tabla ADJUNTOS (Fase 1)
      */
-    public function notificar($id): JsonResponse
+    /**
+     * Notifica por correo al Colaborador enviando ÚNICAMENTE los archivos 
+     * adjuntos que se acaban de subir en esta solicitud.
+     */
+    public function notificar(Request $request, $id): JsonResponse
     {
+        // 1. Validación de parámetros y archivos entrantes
+        $request->validate([
+            'esPrivado'  => 'nullable',
+            'adjuntos'   => 'nullable|array',
+            'adjuntos.*' => 'file|max:512000' // 500 MB máximo por archivo
+        ]);
+
         try {
             $evaluacion = Evaluacion::with(['usuario', 'lider'])->find($id);
 
@@ -35,12 +49,27 @@ class EvaluacionRespuestaController extends Controller
                 ], 404);
             }
 
-            // Consultar adjuntos guardados previamente para esta evaluación
-            $adjuntos = Adjunto::where('IDREGISTRO', $evaluacion->ID)
-                ->where('TREGISTRO', self::TREGISTRO_EVALUACION)
-                ->get();
+            // 2. Determinar visibilidad de los adjuntos entrantes
+            $isPrivado = filter_var($request->input('esPrivado'), FILTER_VALIDATE_BOOLEAN);
+            $esPublico = $isPrivado ? 0 : 1;
 
-            // Correo del destinatario (Colaborador)
+            $archivosNuevos = $request->file('adjuntos') ?? [];
+            $idAutor = Auth::id() ?? $evaluacion->IDLIDER ?? $evaluacion->ID_USUARIO ?? 1;
+
+            $adjuntosNuevos = [];
+
+            // 3. Si se enviaron archivos en ESTA solicitud, procesarlos y guardarlos en BD/Disco
+            if (!empty($archivosNuevos)) {
+                $adjuntosNuevos = AdjuntoController::guardarAdjuntosDesdeRequest(
+                    $archivosNuevos,
+                    $evaluacion->ID,
+                    self::TREGISTRO_EVALUACION,
+                    $idAutor,
+                    $esPublico
+                );
+            }
+
+            // 4. Obtener correo del colaborador
             $destinatario = $evaluacion->usuario?->CORREO ?? $evaluacion->usuario?->correo;
 
             if (!$destinatario) {
@@ -50,15 +79,18 @@ class EvaluacionRespuestaController extends Controller
                 ], 422);
             }
 
-            // Enviar correo adjuntando los archivos físicos
-            Mail::to($destinatario)->send(new NotificacionEvaluacionMail($evaluacion, $adjuntos));
+            // 5. Enviar el correo enviando ÚNICAMENTE el array $adjuntosNuevos (si está vacío, el correo va sin adjuntos)
+            Mail::to($destinatario)->send(new NotificacionEvaluacionMail($evaluacion, $adjuntosNuevos));
 
             return response()->json([
-                'success' => true,
-                'message' => 'Notificación enviada correctamente con los archivos adjuntos.'
+                'success'       => true,
+                'message'       => !empty($adjuntosNuevos)
+                    ? 'Notificación enviada correctamente con los nuevos archivos adjuntos.'
+                    : 'Notificación enviada correctamente (sin archivos adjuntos).',
+                'correoEnviado' => true
             ], 200);
         } catch (\Exception $e) {
-            Log::error('Error al enviar correo de evaluación: ' . $e->getMessage());
+            Log::error("Error al enviar correo de evaluación ID {$id}: " . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'message' => 'Ocurrió un error al procesar el correo: ' . $e->getMessage()
@@ -69,15 +101,11 @@ class EvaluacionRespuestaController extends Controller
     /**
      * Alias / Método específico para notificar objetivos de la evaluación al colaborador
      */
-    public function enviarNotificacionObjetivos($id): JsonResponse
+    public function enviarNotificacionObjetivos(Request $request, $id): JsonResponse
     {
-        return $this->notificar($id);
+        return $this->notificar($request, $id);
     }
 
-    /**
-     * Notifica al colaborador que su Líder completó el seguimiento de la Revisión de Medio Año (RMA)
-     * y actualiza el estado de la evaluación a "Revisión de Medio Año".
-     */
     public function notificarRma($id): JsonResponse
     {
         try {
@@ -181,6 +209,101 @@ class EvaluacionRespuestaController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Ocurrió un error interno al procesar la respuesta: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Habilita la Revisión Final (Paso 0), actualiza observaciones de objetivos,
+     * almacena adjuntos en el servidor empresarial y notifica al colaborador.
+     */
+    public function habilitarRevisionFinalPaso0(Request $request, $id): JsonResponse
+    {
+        // Validación directa (500 MB por archivo individual)
+        $request->validate([
+            'objetivos'              => 'nullable|array',
+            'objetivos.*.id'         => 'required_with:objetivos|integer',
+            'objetivos.*.estatus'    => 'nullable|string',
+            'objetivos.*.comentario' => 'nullable|string',
+            'esPrivado'              => 'nullable',
+            'adjuntos'               => 'nullable|array',
+            'adjuntos.*'             => 'file|max:512000'
+        ]);
+
+        try {
+            $evaluacion = Evaluacion::with(['usuario', 'lider', 'objetivos'])->find($id);
+
+            if (!$evaluacion) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No se encontró la evaluación solicitada.'
+                ], 404);
+            }
+
+            // 1. Actualizar rectificaciones de objetivos si aplican
+            if ($request->filled('objetivos') && is_array($request->objetivos)) {
+                foreach ($request->objetivos as $objData) {
+                    $objetivo = $evaluacion->objetivos()->where('ID', $objData['id'])->first();
+                    if ($objetivo) {
+                        $estatus = $objData['estatus'] ?? '';
+                        $comentario = $objData['comentario'] ?? '';
+                        $comentarioConcatenado = trim("{$estatus} - {$comentario}");
+
+                        $objetivo->update([
+                            'OBSERVACIONES' => $comentarioConcatenado,
+                            'FMODIFICACION' => now()->format('Y-m-d H:i:s')
+                        ]);
+                    }
+                }
+            }
+
+            // 2. Cambiar estado a 6 (Revision Final - Paso 0 Activado)
+            $evaluacion->update([
+                'ESTADO'        => self::ESTADO_REVISION_FINAL_PASO_0,
+                'FMODIFICACION' => now()->format('Y-m-d H:i:s')
+            ]);
+
+            // 3. Determinar visibilidad de los adjuntos
+            $isPrivado = filter_var($request->input('esPrivado'), FILTER_VALIDATE_BOOLEAN);
+            $esPublico = $isPrivado ? 0 : 1;
+
+            $archivosNuevos = $request->file('adjuntos') ?? [];
+            $idAutor = Auth::id() ?? $evaluacion->IDLIDER ?? $evaluacion->ID_USUARIO ?? 1;
+            $adjuntosCreados = [];
+
+            // 4. Delegar la persistencia física al Helper de AdjuntoController
+            if (!empty($archivosNuevos)) {
+                $adjuntosCreados = \App\Http\Controllers\Api\AdjuntoController::guardarAdjuntosDesdeRequest(
+                    $archivosNuevos,
+                    $evaluacion->ID,
+                    self::TREGISTRO_EVALUACION,
+                    $idAutor,
+                    $esPublico
+                );
+            }
+
+            // 5. Notificar al colaborador
+            $destinatario = $evaluacion->usuario?->CORREO ?? $evaluacion->usuario?->correo;
+            $correoEnviado = false;
+
+            if ($destinatario) {
+                Mail::to($destinatario)->send(new SolicitudAutoevaluacionMail($evaluacion, $adjuntosCreados, $isPrivado));
+                $correoEnviado = true;
+            } else {
+                Log::warning("Evaluación ID {$id}: El colaborador no tiene correo asignado.");
+            }
+
+            return response()->json([
+                'success'       => true,
+                'message'       => 'Se ha habilitado la Revisión Final (Paso 0) y se ha notificado al colaborador.',
+                'estado'        => self::ESTADO_REVISION_FINAL_PASO_0,
+                'correoEnviado' => $correoEnviado
+            ], 200);
+        } catch (\Exception $e) {
+            Log::error("Error al habilitar Paso 0 en evaluación ID {$id}: " . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Ocurrió un error interno al activar el Paso 0: ' . $e->getMessage()
             ], 500);
         }
     }
