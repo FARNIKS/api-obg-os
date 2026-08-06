@@ -37,8 +37,10 @@ class EvaluacionController extends Controller
     public function getEvaluacionesComoColaborador($userId)
     {
         $evaluaciones = Evaluacion::with([
-            'usuario',
-            'lider',
+            'usuario.puesto',
+            'usuario.pais',
+            'lider.puesto',
+            'lider.pais',
             'autor',
             'estadoModel',
             'objetivos',
@@ -50,31 +52,31 @@ class EvaluacionController extends Controller
             ->where('ID_LIDER', '!=', $userId)
             ->get();
 
-        return response()->json($evaluaciones);
+        // Devuelve el array formateado estándar del Resource
+        return EvaluacionResource::collection($evaluaciones);
     }
+
     public function misEvaluaciones(Request $request)
     {
         $usuario = $request->user();
         $usuarioId = (int) ($usuario->ID ?? $usuario->id ?? $usuario->getKey());
 
-        // Filtramos ÚNICAMENTE las evaluaciones donde el usuario autenticado es el Líder
         $evaluaciones = Evaluacion::with([
-            'usuario',
-            'lider',
+            'usuario.puesto', // Cargar relaciones anidadas
+            'usuario.pais',
+            'lider.puesto',
+            'lider.pais',
             'autor',
             'estadoModel',
             'objetivos',
+            'valores',
             'demq',
             'mejen'
         ])
             ->where('ID_LIDER', $usuarioId)
             ->get();
 
-        // Retornamos utilizando EvaluacionResource::collection() para mantener el mismo formato
-        return response()->json([
-            'success' => true,
-            'data'    => EvaluacionResource::collection($evaluaciones)
-        ], 200);
+        return EvaluacionResource::collection($evaluaciones);
     }
 
     public function store(StoreEvaluacionRequest $request): JsonResponse

@@ -8,33 +8,37 @@ class StoreMejenRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $usuario = $this->user();
-
-        return $usuario && $usuario->esAdmin();
+        return $this->user() !== null;
     }
-
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
-            'MEJEN'      => $this->mejen ?? $this->MEJEN,
-            'ID_VAL_EVA' => $this->idValEva ?? $this->ID_VAL_EVA ?? 1,
-        ]);
+        if ($this->has('mejen') || $this->has('MEJEN')) {
+            $this->merge([
+                'MEJEN' => $this->mejen ?? $this->MEJEN,
+            ]);
+        }
+
+        if ($this->has('idValEva') || $this->has('ID_VAL_EVA')) {
+            $this->merge([
+                'ID_VAL_EVA' => $this->idValEva ?? $this->ID_VAL_EVA,
+            ]);
+        }
     }
 
     public function rules(): array
     {
         return [
             'MEJEN'      => 'required|string',
-            'ID_VAL_EVA' => 'required|integer',
+            'ID_VAL_EVA' => 'nullable|integer', // Pasa a ser opcional
         ];
     }
+
     public function messages(): array
     {
         return [
-            'MEJEN.required'      => 'El campo MEJEN es obligatorio.',
-            'ID_VAL_EVA.required' => 'El identificador de evaluación es obligatorio.',
-            'ID_VAL_EVA.integer'  => 'El identificador debe ser numérico.',
+            'MEJEN.required'    => 'El campo MEJEN es obligatorio.',
+            'ID_VAL_EVA.integer' => 'El identificador debe ser numérico.',
         ];
     }
 }

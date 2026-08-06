@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\EvaluacionRespuestaController;
 use App\Http\Controllers\Api\EvaluacionObjetivoController;
 use App\Http\Controllers\Api\EvaluacionDemqController;
 use App\Http\Controllers\Api\EvaluacionMejenController;
+use App\Http\Controllers\Api\ValoresEvaluacionController;
 use App\Http\Controllers\Api\AdjuntoController;
 use App\Http\Resources\UsuarioResource;
 
@@ -42,7 +43,7 @@ Route::prefix('v1')->group(function () {
         Route::post('logout', [AuthController::class, 'logout']);
 
         // ------------------------------------------------------------------
-        // Consultas Generales / Catálogos (Lectura)
+        // Consultas Generales / Catálogos
         // ------------------------------------------------------------------
         Route::get('puestos', [PuestoController::class, 'index']);
         Route::get('puestos/{puesto}', [PuestoController::class, 'show']);
@@ -59,36 +60,45 @@ Route::prefix('v1')->group(function () {
         Route::get('usuarios/activos', [UsuarioController::class, 'getUsuariosActivos']);
 
         // ------------------------------------------------------------------
-        // Módulo de Adjuntos (Optimizado para React)
+        // Módulo de Adjuntos
         // ------------------------------------------------------------------
         Route::prefix('adjuntos')->group(function () {
-            // Consulta de adjuntos con soporte de query params: ?tRegistro=2&esPublico=1
             Route::get('registro/{idRegistro}', [AdjuntoController::class, 'getByRegistro'])->whereNumber('idRegistro');
             Route::get('/', [AdjuntoController::class, 'index']);
-
-            // Subida de archivos (individual o lote)
             Route::post('upload', [AdjuntoController::class, 'upload']);
             Route::post('/', [AdjuntoController::class, 'store']);
-
-            // Eliminación física y lógica por ID
             Route::delete('{id}', [AdjuntoController::class, 'destroy'])->whereNumber('id');
         });
 
         // ------------------------------------------------------------------
-        // Evaluaciones - Consultas y Workflows del Usuario / Colaborador
+        // Evaluaciones - Workflows del Usuario / Colaborador
         // ------------------------------------------------------------------
         Route::prefix('evaluaciones')->group(function () {
-            // Endpoints estáticos de consulta
             Route::get('mis-evaluaciones', [EvaluacionController::class, 'misEvaluaciones']);
             Route::get('colaborador/{userId}', [EvaluacionController::class, 'getEvaluacionesComoColaborador'])->whereNumber('userId');
 
-            // Workflows, Acciones y Respuestas (Fases 1, 2, RMA y Paso 0)
             Route::post('{id}/notificar', [EvaluacionRespuestaController::class, 'notificar'])->whereNumber('id');
             Route::post('{id}/notificar-objetivos', [EvaluacionRespuestaController::class, 'enviarNotificacionObjetivos'])->whereNumber('id');
             Route::post('{id}/notificar-rma', [EvaluacionRespuestaController::class, 'notificarRma'])->whereNumber('id');
             Route::post('{id}/procesar-respuesta-web', [EvaluacionRespuestaController::class, 'procesarRespuestaWeb'])->whereNumber('id');
             Route::post('{id}/reenviar-ajustados', [EvaluacionRespuestaController::class, 'reenviarObjetivosAjustados'])->whereNumber('id');
             Route::post('{id}/revision-final-paso0', [EvaluacionRespuestaController::class, 'habilitarRevisionFinalPaso0'])->whereNumber('id');
+
+            // --- Sub-recursos de Evaluación: Valores & Autoevaluación ---
+            Route::prefix('{evaluacionId}')->whereNumber('evaluacionId')->group(function () {
+                // CRUD independiente de ValoresEvaluacion
+                Route::get('valores', [ValoresEvaluacionController::class, 'index']);
+                Route::post('valores', [ValoresEvaluacionController::class, 'store']);
+                Route::get('valores/{id}', [ValoresEvaluacionController::class, 'show'])->whereNumber('id');
+                Route::put('valores/{id}', [ValoresEvaluacionController::class, 'update'])->whereNumber('id');
+                Route::delete('valores/{id}', [ValoresEvaluacionController::class, 'destroy'])->whereNumber('id');
+
+                // Envio de la firma/autoevaluación (guarda valores 1, 2 y genera automáticamente el 3, cambia estado a 7)
+                Route::post('autoevaluacion', [ValoresEvaluacionController::class, 'guardarAutoevaluacion']);
+            });
+
+            // --- ENDPOINTS DE CIERRE Y FINALIZACIÓN (Estado 8) ---
+            Route::post('{id}/finalizar-revision-final', [EvaluacionRespuestaController::class, 'finalizarRevisionFinal'])->whereNumber('id');
             Route::post('{id}/aprobar-final', [EvaluacionController::class, 'registrarAprobacionFinal'])->whereNumber('id');
         });
 
@@ -97,11 +107,9 @@ Route::prefix('v1')->group(function () {
         // ------------------------------------------------------------------
         Route::middleware('role:admin')->group(function () {
 
-            // Gestión de Usuarios e Integración LDAP
             Route::get('usuarios/ldap/buscar', [UsuarioController::class, 'buscarLdap']);
             Route::apiResource('usuarios', UsuarioController::class);
 
-            // Escritura e Importación de Catálogos
             Route::post('puestos/importar', [PuestoController::class, 'import']);
             Route::post('puestos', [PuestoController::class, 'store']);
             Route::put('puestos/{puesto}', [PuestoController::class, 'update']);
@@ -120,30 +128,19 @@ Route::prefix('v1')->group(function () {
             Route::put('grupos/{grupo}', [GrupoController::class, 'update']);
             Route::delete('grupos/{grupo}', [GrupoController::class, 'destroy']);
 
-            // --------------------------------------------------------------
-            // Evaluaciones & Sub-Recursos (CRUD Admin)
-            // --------------------------------------------------------------
-
-            // Sub-recursos anidados para CRUD de Objetivos, Demostraciones y Mejoras
+            // CRUD Sub-Recursos Evaluaciones
             Route::apiResource('evaluaciones.objetivos', EvaluacionObjetivoController::class)
-                ->parameters([
-                    'evaluaciones' => 'evaluacionId',
-                    'objetivos'    => 'id'
-                ])->whereNumber('evaluacionId')->whereNumber('id');
+                ->parameters(['evaluaciones' => 'evaluacionId', 'objetivos' => 'id'])
+                ->whereNumber('evaluacionId')->whereNumber('id');
 
             Route::apiResource('evaluaciones.demostraciones', EvaluacionDemqController::class)
-                ->parameters([
-                    'evaluaciones'   => 'evaluacionId',
-                    'demostraciones' => 'id'
-                ])->whereNumber('evaluacionId')->whereNumber('id');
+                ->parameters(['evaluaciones' => 'evaluacionId', 'demostraciones' => 'id'])
+                ->whereNumber('evaluacionId')->whereNumber('id');
 
             Route::apiResource('evaluaciones.mejoras', EvaluacionMejenController::class)
-                ->parameters([
-                    'evaluaciones' => 'evaluacionId',
-                    'mejoras'      => 'id'
-                ])->whereNumber('evaluacionId')->whereNumber('id');
+                ->parameters(['evaluaciones' => 'evaluacionId', 'mejoras' => 'id'])
+                ->whereNumber('evaluacionId')->whereNumber('id');
 
-            // Recurso principal Evaluaciones (CRUD completo)
             Route::apiResource('evaluaciones', EvaluacionController::class)
                 ->whereNumber('evaluacion');
         });

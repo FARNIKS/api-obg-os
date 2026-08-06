@@ -8,11 +8,17 @@ class UpdateDemqRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $usuario = $this->user();
-
-        return $usuario && $usuario->esAdmin();
+        return $this->user() !== null;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('demq') || $this->has('DEMQ')) {
+            $this->merge([
+                'DEMQ' => $this->demq ?? $this->DEMQ,
+            ]);
+        }
+    }
 
     public function rules(): array
     {
@@ -20,6 +26,7 @@ class UpdateDemqRequest extends FormRequest
             'DEMQ' => 'sometimes|required|string',
         ];
     }
+
     public function messages(): array
     {
         return [
