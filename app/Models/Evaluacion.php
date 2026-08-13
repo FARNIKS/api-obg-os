@@ -82,6 +82,10 @@ class Evaluacion extends Model
     {
         return $this->hasMany(ValorEvaluacion::class, 'ID_EVALUACION', 'ID');
     }
+    public function valoresEvaluacion()
+    {
+        return $this->hasMany(ValorEvaluacion::class, 'ID_EVALUACION', 'ID');
+    }
 
     public function demq()
     {

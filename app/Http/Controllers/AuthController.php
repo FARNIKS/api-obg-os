@@ -51,8 +51,8 @@ class AuthController extends Controller
                 throw new Exception("El usuario no se encuentra registrado en el sistema.");
             }
 
-            // Validar si la cuenta está activa
-            if (isset($usuario->ESTATUS) && $usuario->ESTATUS != 1) {
+            // Validar si la cuenta está activa (ESTADO == 1)
+            if (!(bool) $usuario->ESTADO) {
                 throw new Exception("Tu cuenta está deshabilitada. Contacta al administrador.");
             }
 
@@ -179,7 +179,8 @@ class AuthController extends Controller
             return response()->json(['error' => 'El correo no se encuentra registrado en el sistema.'], 404);
         }
 
-        if (isset($usuario->ESTATUS) && $usuario->ESTATUS != 1) {
+        // Validar si la cuenta está activa (ESTADO == 1)
+        if (!(bool) $usuario->ESTADO) {
             return response()->json(['error' => 'La cuenta asociada a este correo se encuentra inactiva.'], 403);
         }
 

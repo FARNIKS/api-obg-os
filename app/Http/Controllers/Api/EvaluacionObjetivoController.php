@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Objetivo;
+use App\Models\Evaluacion;
 use App\Http\Requests\StoreObjetivoRequest;
 use App\Http\Requests\UpdateObjetivoRequest;
+use App\Http\Requests\ActualizarEstatusObjetivosRequest;
 use App\Http\Resources\ObjetivoResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class EvaluacionObjetivoController extends Controller
 {
@@ -19,7 +22,7 @@ class EvaluacionObjetivoController extends Controller
     public function index($evaluacionId): AnonymousResourceCollection
     {
         $objetivos = Objetivo::where('ID_EVALUACION', $evaluacionId)
-            ->where('ESTADO', 1) // Filtra únicamente los activos
+            ->where('ESTADO', 1)
             ->orderBy('IDOBJEVA', 'asc')
             ->get();
 
@@ -42,7 +45,6 @@ class EvaluacionObjetivoController extends Controller
             $data['FCREACION'] = now();
         }
 
-        // Calcula el siguiente secuencial considerando solo los activos
         $maxSecuencia = Objetivo::where('ID_EVALUACION', $evaluacionId)
             ->where('ESTADO', 1)
             ->max('IDOBJEVA') ?? 0;
@@ -76,15 +78,11 @@ class EvaluacionObjetivoController extends Controller
             ], 404);
         }
 
-        // Obtener solo los campos validados y limpiar nulos accidentales
         $data = array_filter($request->validated(), function ($value) {
             return $value !== null;
         });
 
-        // Asignar fecha de modificación automáticamente
         $data['FMODIFICACION'] = now();
-
-        // Actualizar el modelo
         $objetivo->update($data);
 
         return response()->json([
@@ -93,10 +91,6 @@ class EvaluacionObjetivoController extends Controller
         ], 200);
     }
 
-    /**
-     * En lugar de borrar físicamente de la DB, deshabilita el objetivo (ESTADO = 0)
-     * y reordena la secuencia de los activos restantes.
-     */
     public function destroy($evaluacionId, $id): JsonResponse
     {
         $objetivo = Objetivo::where('ID_EVALUACION', $evaluacionId)
@@ -109,13 +103,11 @@ class EvaluacionObjetivoController extends Controller
         }
 
         DB::transaction(function () use ($objetivo, $evaluacionId) {
-            // Eliminación lógica: cambiar el estado a 0 e inhabilitar
             $objetivo->update([
                 'ESTADO' => 0,
                 'FMODIFICACION' => now()
             ]);
 
-            // Reordenar la secuencia (IDOBJEVA) únicamente para los objetivos que siguen activos
             $objetivosActivos = Objetivo::where('ID_EVALUACION', $evaluacionId)
                 ->where('ESTADO', 1)
                 ->orderBy('IDOBJEVA', 'asc')
@@ -128,6 +120,29 @@ class EvaluacionObjetivoController extends Controller
 
         return response()->json([
             'message' => 'Objetivo inhabilitado y secuencia reordenada correctamente'
+        ], 200);
+    }
+
+    /**
+     * Guarda / actualiza únicamente la columna STATUSRMA de los objetivos.
+     * Reutilizable para cualquier flujo que necesite guardar este estado sin alterar la evaluación.
+     */
+    public function guardarEstatus(ActualizarEstatusObjetivosRequest $request, $evaluacionId)
+    {
+        $objetivos = $request->validated()['objetivos'];
+
+        foreach ($objetivos as $item) {
+            // Solo actualizamos las columnas que REALMENTE existen en la BD
+            Objetivo::where('ID_EVALUACION', $evaluacionId)
+                ->where('ID', $item['id'])
+                ->update([
+                    'STATUSRMA'     => $item['STATUSRMA'],
+                    'FMODIFICACION' => now(), // Si tu tabla usa esta columna
+                ]);
+        }
+
+        return response()->json([
+            'message' => 'Estatus RMA actualizados correctamente.'
         ], 200);
     }
 }

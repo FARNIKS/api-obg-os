@@ -10,25 +10,26 @@ use App\Mail\NotificacionEvaluacionMail;
 use App\Mail\RespuestaObjetivosMail;
 use App\Mail\NotificacionRmaMail;
 use App\Mail\SolicitudAutoevaluacionMail;
-use App\Mail\RevisionFinalEvaluacionMail; // Mailable utilizado para el cierre final
+use App\Mail\NotificacionRetroalimentacionLiderMail;
+use App\Mail\NotificacionTalentoHumanoMail;
+use App\Http\Controllers\Api\AdjuntoController;
+use App\Http\Controllers\Api\MailSenderController;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 class EvaluacionRespuestaController extends Controller
 {
     const TREGISTRO_EVALUACION = 2;
 
-    // --- MAPEO DE ESTADOS ---
     const ESTADO_ACTIVO                         = 1;
     const ESTADO_PENDIENTE_APROBACION_USUARIO = 2;
     const ESTADO_OBJETIVOS_APROBADOS           = 3;
     const ESTADO_OBJETIVOS_RECHAZADOS          = 4;
     const ESTADO_REVISION_MEDIO_ANO            = 5;
-    const ESTADO_REVISION_FINAL_PASO_0        = 6; // Habilitado por el Líder (Solicita autoevaluación)
-    const ESTADO_REVISION_FINAL_AUTOEVALUACION = 7; // Enviado por Colaborador (Pendiente nota líder)
-    const ESTADO_REVISION_FINAL_COMPLETA      = 8; // Calificado y cerrado por el Líder
+    const ESTADO_REVISION_FINAL_PASO_0        = 6;
+    const ESTADO_REVISION_FINAL_AUTOEVALUACION = 7;
+    const ESTADO_REVISION_FINAL_COMPLETA      = 8;
 
     public function notificar(Request $request, $id): JsonResponse
     {
@@ -120,7 +121,8 @@ class EvaluacionRespuestaController extends Controller
             if (!$destinatario) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Se actualizó el estado a Revisión de Medio Año, pero el colaborador no tiene un correo configurado.'
+                    'message' => 'Se actualizó el estado a Revisión de Medio Año, pero el colaborador no tiene un correo configurado.',
+                    'estado'  => self::ESTADO_REVISION_MEDIO_ANO
                 ], 200);
             }
 
@@ -128,7 +130,8 @@ class EvaluacionRespuestaController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Se ha notificado al colaborador y se actualizó el estado de la evaluación a Revisión de Medio Año.'
+                'message' => 'Se ha notificado al colaborador y se actualizó el estado de la evaluación a Revisión de Medio Año.',
+                'estado'  => self::ESTADO_REVISION_MEDIO_ANO
             ], 200);
         } catch (\Exception $e) {
             Log::error("Error al notificar RMA en evaluación ID {$id}: " . $e->getMessage());
@@ -199,39 +202,19 @@ class EvaluacionRespuestaController extends Controller
     public function habilitarRevisionFinalPaso0(Request $request, $id): JsonResponse
     {
         $request->validate([
-            'objetivos'              => 'nullable|array',
-            'objetivos.*.id'         => 'required_with:objetivos|integer',
-            'objetivos.*.estatus'    => 'nullable|string',
-            'objetivos.*.comentario' => 'nullable|string',
-            'esPrivado'              => 'nullable',
-            'adjuntos'               => 'nullable|array',
-            'adjuntos.*'             => 'file|max:512000'
+            'esPrivado'  => 'nullable',
+            'adjuntos'   => 'nullable|array',
+            'adjuntos.*' => 'file|max:512000'
         ]);
 
         try {
-            $evaluacion = Evaluacion::with(['usuario', 'lider', 'objetivos'])->find($id);
+            $evaluacion = Evaluacion::with(['usuario', 'lider'])->find($id);
 
             if (!$evaluacion) {
                 return response()->json([
                     'success' => false,
                     'message' => 'No se encontró la evaluación solicitada.'
                 ], 404);
-            }
-
-            if ($request->filled('objetivos') && is_array($request->objetivos)) {
-                foreach ($request->objetivos as $objData) {
-                    $objetivo = $evaluacion->objetivos()->where('ID', $objData['id'])->first();
-                    if ($objetivo) {
-                        $estatus = $objData['estatus'] ?? '';
-                        $comentario = $objData['comentario'] ?? '';
-                        $comentarioConcatenado = trim("{$estatus} - {$comentario}");
-
-                        $objetivo->update([
-                            'OBSERVACIONES' => $comentarioConcatenado,
-                            'FMODIFICACION' => now()->format('Y-m-d H:i:s')
-                        ]);
-                    }
-                }
             }
 
             $evaluacion->update([
@@ -277,6 +260,84 @@ class EvaluacionRespuestaController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Ocurrió un error interno al activar el Paso 0: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function notificarRevisionFinal(Request $request, $id): JsonResponse
+    {
+        $request->validate([
+            'esPrivado'  => 'nullable',
+            'email_th'   => 'nullable|email',
+            'adjuntos'   => 'nullable|array',
+            'adjuntos.*' => 'file|max:512000'
+        ]);
+
+        try {
+            $evaluacion = Evaluacion::with(['usuario.puesto', 'lider'])->find($id);
+
+            if (!$evaluacion) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Evaluación no encontrada.'
+                ], 404);
+            }
+
+            $isPrivado = filter_var($request->input('esPrivado'), FILTER_VALIDATE_BOOLEAN);
+            $esPublico = $isPrivado ? 0 : 1;
+            $archivosNuevos = $request->file('adjuntos') ?? [];
+            $idAutor = Auth::id() ?? $evaluacion->IDLIDER ?? $evaluacion->ID_USUARIO ?? 1;
+
+            // 1. Guardar únicamente los adjuntos que se envían en esta petición
+            $adjuntosNuevos = [];
+            if (!empty($archivosNuevos)) {
+                $adjuntosNuevos = AdjuntoController::guardarAdjuntosDesdeRequest(
+                    $archivosNuevos,
+                    $evaluacion->ID,
+                    self::TREGISTRO_EVALUACION,
+                    $idAutor,
+                    $esPublico
+                );
+            }
+
+            // 2. Notificación al Colaborador (solo adjuntos del momento)
+            $correoColaborador = $evaluacion->usuario?->CORREO ?? $evaluacion->usuario?->correo;
+            $enviadoColaborador = false;
+
+            if ($correoColaborador) {
+                Mail::to($correoColaborador)->send(
+                    new NotificacionRetroalimentacionLiderMail($evaluacion, $adjuntosNuevos)
+                );
+                $enviadoColaborador = true;
+            } else {
+                Log::warning("Evaluación ID {$id}: El colaborador no tiene correo electrónico asignado.");
+            }
+
+            // 3. Notificación a Talento Humano (solo adjuntos del momento)
+            $correoTH = $request->input('email_th') ?? config('mail.talent_human_email');
+            $enviadoTH = false;
+
+            if ($correoTH) {
+                Mail::to($correoTH)->send(
+                    new NotificacionTalentoHumanoMail($evaluacion, $adjuntosNuevos)
+                );
+                $enviadoTH = true;
+            } else {
+                Log::warning("Evaluación ID {$id}: No se configuró ni envió dirección para Talento Humano.");
+            }
+
+            return response()->json([
+                'success'            => $enviadoColaborador || $enviadoTH,
+                'message'            => 'Notificaciones de la revisión final procesadas correctamente.',
+                'enviadoColaborador' => $enviadoColaborador,
+                'enviadoTH'          => $enviadoTH,
+                'adjuntosGuardados'  => count($adjuntosNuevos)
+            ], ($enviadoColaborador || $enviadoTH) ? 200 : 422);
+        } catch (\Exception $e) {
+            Log::error("Error notificando revisión final (Evaluación ID {$id}): " . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al procesar la notificación: ' . $e->getMessage()
             ], 500);
         }
     }
