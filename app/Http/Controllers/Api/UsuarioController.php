@@ -15,13 +15,14 @@ use Illuminate\Support\Facades\Log;
 class UsuarioController extends Controller
 
 {
-    /**
-     * Listar usuarios activos (excluyendo ID = 0 / Sistema / Admin) para selectores.
-     */
     public function getUsuariosActivos(): JsonResponse
     {
-        $usuarios = Usuario::where('ESTADO', 1) // O la condición de activo que uses
-            ->where('ID', '!=', 0) // Excluir cuenta de sistema si aplica
+        // Usamos whereNested o agrupamos para soportar minúscula/mayúscula y asegurar ID > 0
+        $usuarios = Usuario::where('ESTADO', 1)
+            ->where(function ($query) {
+                $query->where('ID', '>', 0)
+                    ->orWhere('id', '>', 0);
+            })
             ->get()
             ->map(function ($usuario) {
                 return [
@@ -37,6 +38,33 @@ class UsuarioController extends Controller
         return response()->json([
             'data' => $usuarios
         ], 200);
+    }
+
+    public function getLideresYAdmins(): JsonResponse
+    {
+        try {
+            // Agregamos la condición de que el ID sea mayor a 0
+            $lideresYAdmins = Usuario::where('ESTADO', 1)
+                ->where(function ($query) {
+                    $query->where('ID', '>', 0)
+                        ->orWhere('id', '>', 0);
+                })
+                ->whereIn('ROL', ['lider', 'administrador', 'admin']) // Roles permitidos
+                ->with(['puesto', 'pais', 'cliente', 'grupo', 'lider'])
+                ->get();
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Líderes y administradores obtenidos correctamente',
+                'data'    => UsuarioResource::collection($lideresYAdmins)
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Error al obtener la lista de líderes y administradores',
+                'error'   => $e->getMessage()
+            ], 500);
+        }
     }
     /**
      * Listar todos los usuarios con opción de incluir relaciones.

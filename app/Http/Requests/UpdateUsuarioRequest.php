@@ -38,6 +38,7 @@ class UpdateUsuarioRequest extends FormRequest
                 Rule::unique('USUARIOS', 'ALIAS')->ignore($usuarioId, 'ID'),
             ],
 
+            'ROL' => 'sometimes|required|string|in:admin,lider,colaborador',
             'TACCESO'       => 'nullable|integer',
             'ID_CLIENTE'    => 'nullable|integer|exists:CLIENTES,ID',
             'CORREOPER'     => 'nullable|email|max:50',

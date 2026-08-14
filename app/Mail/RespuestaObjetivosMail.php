@@ -24,15 +24,15 @@ class RespuestaObjetivosMail extends Mailable
 
     public function build()
     {
-        // 1. Obtener el nombre completo del colaborador igual que en el Resource
+        // Obtener el usuario evaluado con nombre completo exacto al Resource
         $usuario = $this->evaluacion->usuario;
-        $nombreUsuario = $usuario
+        $nombreUsuario = $usuario && $usuario->exists
             ? trim("{$usuario->NOMBRE} {$usuario->APELLIDO1} {$usuario->APELLIDO2}")
             : 'Colaborador';
 
-        // Opcional: Si también quieres el del líder limpio para la vista
+        // Obtener el líder con la misma estructura
         $lider = $this->evaluacion->lider;
-        $nombreLider = $lider
+        $nombreLider = $lider && $lider->exists
             ? trim("{$lider->NOMBRE} {$lider->APELLIDO1} {$lider->APELLIDO2}")
             : 'Líder';
 

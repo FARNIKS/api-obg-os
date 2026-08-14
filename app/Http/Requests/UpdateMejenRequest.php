@@ -8,11 +8,17 @@ class UpdateMejenRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $usuario = $this->user();
-
-        return $usuario && $usuario->esAdmin();
+        return $this->user() !== null;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('mejen') || $this->has('MEJEN')) {
+            $this->merge([
+                'MEJEN' => $this->mejen ?? $this->MEJEN,
+            ]);
+        }
+    }
 
     public function rules(): array
     {
@@ -20,6 +26,7 @@ class UpdateMejenRequest extends FormRequest
             'MEJEN' => 'sometimes|required|string',
         ];
     }
+
     public function messages(): array
     {
         return [

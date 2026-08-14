@@ -9,15 +9,14 @@ class UsuarioResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        // Limpiamos los "N/A" literales y los espacios dobles sobrantes
         $nombreCompleto = trim(preg_replace('/\s+/', ' ', str_replace('N/A', '', "{$this->NOMBRE} {$this->APELLIDO1} {$this->APELLIDO2}")));
 
         $nombreLider = $this->lider
-            ? trim(preg_replace('/\s+/', ' ', str_replace('N/A', '', "{$this->lider->NOMBRE} {$this->lider->APELLIDO1} {$this->lider->APELLIDO2}")))
+            ? trim(preg_replace('/\s+/', ' ', str_replace('N/A', '', "{$this->lider?->NOMBRE} {$this->lider?->APELLIDO1} {$this->lider?->APELLIDO2}")))
             : 'N/A';
 
         return [
-            'id'             => $this->ID,
+            'id'             => $this->ID ?? $this->id,
             'nombre'         => $this->NOMBRE ?? '',
             'apellido1'      => $this->APELLIDO1 ?? '',
             'apellido2'      => $this->APELLIDO2 ?? '',
@@ -25,6 +24,8 @@ class UsuarioResource extends JsonResource
             'correo'         => $this->CORREO ?? 'N/A',
             'cedula'         => $this->CEDULA ?? 'N/A',
             'alias'          => $this->ALIAS ?? 'N/A',
+            'rol'       => $this->ROL ?? 'colaborador',
+            'codRol'    => $this->ROL ?? 'colaborador',
 
             'puesto'         => $this->puesto?->NOMBRE ?? 'N/A',
             'pais'           => $this->pais?->NOMBRE ?? 'N/A',
@@ -69,8 +70,8 @@ class UsuarioResource extends JsonResource
             'personEmailHp'  => $this->PERSONEMAILHP ?? 'N/A',
             'placaVehiculo'  => $this->PLACAVEHICULO ?? 'N/A',
 
-            'fIngreso'       => $this->FINGRESO ? $this->FINGRESO->format('Y-m-d') : 'N/A',
-            'fNacimiento'    => $this->FNACIMIENTO ? $this->FNACIMIENTO->format('Y-m-d') : 'N/A',
+            'fIngreso'       => $this->FINGRESO ? (is_string($this->FINGRESO) ? date('Y-m-d', strtotime($this->FINGRESO)) : $this->FINGRESO->format('Y-m-d')) : 'N/A',
+            'fNacimiento'    => $this->FNACIMIENTO ? (is_string($this->FNACIMIENTO) ? date('Y-m-d', strtotime($this->FNACIMIENTO)) : $this->FNACIMIENTO->format('Y-m-d')) : 'N/A',
         ];
     }
 }

@@ -26,6 +26,7 @@ class StoreUsuarioRequest extends FormRequest
             'ID_LIDER'      => 'nullable|integer|exists:USUARIOS,ID',
             'ESTADO'        => 'nullable|integer',
 
+            'ROL' => 'required|string|in:admin,lider,colaborador',
             'CONTRASENA'    => 'required_if:TACCESO,2|nullable|string|min:6|max:250',
             'ALIAS'         => 'nullable|string|max:50|unique:USUARIOS,ALIAS',
             'TACCESO'       => 'nullable|integer',

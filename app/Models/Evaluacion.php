@@ -24,13 +24,8 @@ class Evaluacion extends Model
         'ESTADO',
     ];
 
-    /**
-     * Los atributos que deben ser casteados.
-     *
-     * @var array
-     */
     protected $casts = [
-        'ESTADO' => 'integer', // O 'string' dependiendo de tu BD, ajusta si es booleano o entero.
+        'ESTADO' => 'integer',
         'FINICIO' => 'datetime:Y-m-d H:i:s',
         'FFIN' => 'datetime:Y-m-d H:i:s',
         'FCREACION' => 'datetime:Y-m-d H:i:s',
@@ -52,12 +47,15 @@ class Evaluacion extends Model
         });
     }
 
-    // Relaciones
+    // ==========================================
+    // RELACIONES
+    // ==========================================
 
     public function estadoModel()
     {
         return $this->belongsTo(Estado::class, 'ESTADO', 'ID');
     }
+
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'ID_USUARIO', 'ID');

@@ -37,8 +37,10 @@ class EvaluacionController extends Controller
     public function getEvaluacionesComoColaborador($userId)
     {
         $evaluaciones = Evaluacion::with([
-            'usuario',
-            'lider',
+            'usuario.puesto',
+            'usuario.pais',
+            'lider.puesto',
+            'lider.pais',
             'autor',
             'estadoModel',
             'objetivos',
@@ -50,33 +52,31 @@ class EvaluacionController extends Controller
             ->where('ID_LIDER', '!=', $userId)
             ->get();
 
-        return response()->json($evaluaciones);
+        // Devuelve el array formateado estándar del Resource
+        return EvaluacionResource::collection($evaluaciones);
     }
+
     public function misEvaluaciones(Request $request)
     {
         $usuario = $request->user();
         $usuarioId = (int) ($usuario->ID ?? $usuario->id ?? $usuario->getKey());
 
-        // Trae todas las evaluaciones donde el usuario participe (como Colaborador, Líder o Autor)
         $evaluaciones = Evaluacion::with([
-            'usuario',
-            'lider',
+            'usuario.puesto', // Cargar relaciones anidadas
+            'usuario.pais',
+            'lider.puesto',
+            'lider.pais',
             'autor',
             'estadoModel',
             'objetivos',
+            'valores',
             'demq',
             'mejen'
         ])
-            ->where('ID_USUARIO', $usuarioId)
-            ->orWhere('ID_LIDER', $usuarioId)
-            ->orWhere('ID_AUTOR', $usuarioId)
+            ->where('ID_LIDER', $usuarioId)
             ->get();
 
-        // Devuelve la colección raw en JSON directo (evita bloqueos del Resource)
-        return response()->json([
-            'success' => true,
-            'data'    => $evaluaciones
-        ], 200);
+        return EvaluacionResource::collection($evaluaciones);
     }
 
     public function store(StoreEvaluacionRequest $request): JsonResponse
@@ -117,9 +117,13 @@ class EvaluacionController extends Controller
             return response()->json(['message' => 'Evaluación no encontrada'], 404);
         }
 
-        $evaluacion->delete();
+        // Eliminación lógica: solo cambiamos el estado a 0
+        $evaluacion->update(['ESTADO' => 0]);
 
-        return response()->json(['message' => 'Evaluación eliminada correctamente'], 200);
+        return response()->json([
+            'message' => 'Evaluación eliminada correctamente',
+            'data'    => new EvaluacionResource($evaluacion)
+        ], 200);
     }
 
     public function responderObjetivos(Request $request, $id): JsonResponse
