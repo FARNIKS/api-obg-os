@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use App\Models\Evaluacion;
+use App\Services\EvaluacionPdfService;
 use App\Mail\NotificacionEvaluacionMail;
 use App\Mail\RespuestaObjetivosMail;
 use App\Mail\NotificacionRmaMail;
@@ -13,10 +14,10 @@ use App\Mail\SolicitudAutoevaluacionMail;
 use App\Mail\NotificacionRetroalimentacionLiderMail;
 use App\Mail\NotificacionTalentoHumanoMail;
 use App\Http\Controllers\Api\AdjuntoController;
-use App\Http\Controllers\Api\MailSenderController;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use Barryvdh\DomPDF\Facade\Pdf; // <-- IMPORTACIÓN AGREGADA
 
 class EvaluacionRespuestaController extends Controller
 {
@@ -31,12 +32,70 @@ class EvaluacionRespuestaController extends Controller
     const ESTADO_REVISION_FINAL_AUTOEVALUACION = 7;
     const ESTADO_REVISION_FINAL_COMPLETA      = 8;
 
+    protected EvaluacionPdfService $pdfService;
+
+    public function __construct(EvaluacionPdfService $pdfService)
+    {
+        $this->pdfService = $pdfService;
+    }
+
+    /**
+     * Endpoint HTTP para descargar directamente el PDF de una evaluación dada.
+     */
+    public function descargarPdf($id)
+    {
+        // 1. Cargar la evaluación con todas las relaciones que necesita el Blade
+        $evaluacion = Evaluacion::with([
+            'usuario.puesto',
+            'usuario.pais',
+            'lider.puesto',
+            'objetivos',
+            'valores',
+            'demq',
+            'mejen'
+        ])->findOrFail($id);
+
+        // 2. Mapear los valores de la tabla de valores
+        $valoresMap = $evaluacion->valores ? $evaluacion->valores->pluck('VALOR', 'ID_VAL_EVA') : collect();
+
+        // 3. Formatear y construir exactamente todas las variables declaradas en evaluacion_final.blade.php
+        $datosPdf = [
+            'nombreUsuario'               => trim("{$evaluacion->usuario?->NOMBRE} {$evaluacion->usuario?->APELLIDO1} {$evaluacion->usuario?->APELLIDO2}"),
+            'cargoUsuario'                => $evaluacion->usuario?->puesto?->NOMBRE ?? 'N/A',
+            'paisUsuario'                 => $evaluacion->usuario?->pais?->NOMBRE ?? 'N/A',
+            'cedulaUsuario'               => $evaluacion->usuario?->CEDULA ?? 'N/A',
+
+            'nombreLider'                 => trim("{$evaluacion->lider?->NOMBRE} {$evaluacion->lider?->APELLIDO1} {$evaluacion->lider?->APELLIDO2}"),
+            'cargoLider'                  => $evaluacion->lider?->puesto?->NOMBRE ?? 'N/A',
+            'cedulaLider'                 => $evaluacion->lider?->CEDULA ?? 'N/A',
+
+            'anio'                        => $evaluacion->FINICIO ? date('Y', strtotime($evaluacion->FINICIO)) : date('Y'),
+            'objetivos'                   => $evaluacion->objetivos ?? [],
+
+            'resumenDesempenoUsuario'     => $valoresMap->get(1) ?? '',
+            'movilidad'                   => $valoresMap->get(2) ?? '4',
+            'fechaAutoevaluacion'         => $valoresMap->get(3) ?? null,
+            'resumenDesempenoLider'       => $valoresMap->get(4) ?? '',
+            'resumenValoresLider'         => $valoresMap->get(5) ?? '',
+            'calificacion'                => $valoresMap->get(6) ?? 3,
+            'fechaAprobacionLider'        => $valoresMap->get(7) ?? null,
+
+            'demostrado'                  => $evaluacion->demq ?? [],
+            'mejorar'                     => $evaluacion->mejen ?? [],
+        ];
+
+        // 4. Cargar la vista corregida con su conjunto completo de variables
+        $pdf = Pdf::loadView('emails.pdf.evaluacion_final', $datosPdf);
+
+        return $pdf->download("Evaluacion_{$id}.pdf");
+    }
+
     public function notificar(Request $request, $id): JsonResponse
     {
         $request->validate([
-            'esPrivado'  => 'nullable',
-            'adjuntos'   => 'nullable|array',
-            'adjuntos.*' => 'file|max:512000'
+            'esPrivado'   => 'nullable',
+            'adjuntos'    => 'nullable|array',
+            'adjuntos.*'  => 'file|max:512000'
         ]);
 
         try {

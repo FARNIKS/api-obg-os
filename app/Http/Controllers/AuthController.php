@@ -226,7 +226,8 @@ class AuthController extends Controller
             return response()->json(['error' => 'Solicitud de restablecimiento inválida o inexistente.'], 400);
         }
 
-        if (Carbon::parse($resetData->created_at)->addMinutes(30)->isPast()) {
+        // Expiración configurada a 10 minutos
+        if (Carbon::parse($resetData->created_at)->addMinutes(10)->isPast()) {
             DB::table('password_reset_tokens')->where('email', $email)->delete();
             return response()->json(['error' => 'El enlace ha expirado. Solicite uno nuevo.'], 400);
         }

@@ -12,12 +12,10 @@ class Usuario extends Authenticatable
     protected $table = 'USUARIOS';
     protected $primaryKey = 'ID';
 
-    // SQL Server no maneja autonumérico en esta tabla
     public $incrementing = false;
     protected $keyType = 'int';
     public $timestamps = false;
 
-    // Casteo directo de tipos para Carbon y Booleano
     protected $casts = [
         'FINGRESO'    => 'date',
         'FNACIMIENTO' => 'date',
@@ -57,7 +55,8 @@ class Usuario extends Authenticatable
         'USRSDK',
         'PERSONLIDHP',
         'PERSONEMAILHP',
-        'PLACAVEHICULO'
+        'PLACAVEHICULO',
+        'ROL' // <-- NUEVO: Añadido campo ROL
     ];
 
     protected $hidden = [
@@ -66,11 +65,9 @@ class Usuario extends Authenticatable
 
     protected $attributes = [
         'ESTADO' => 1,
+        'ROL'    => 'colaborador', // Valor por defecto sugerido
     ];
 
-    /**
-     * Auto-incrementar ID al crear si no viene definido
-     */
     protected static function boot()
     {
         parent::boot();
@@ -82,20 +79,29 @@ class Usuario extends Authenticatable
         });
     }
 
+
+    // Métodos de roles actualizados al nuevo alcance
     public function esAdmin(): bool
     {
-        return (int)$this->ID_PUESTO === 1;
+        return $this->ROL === 'admin' || (int)$this->ID_PUESTO === 1; // Compatibilidad temporal con ID_PUESTO 1 si aplica
     }
 
-    public function tieneRol(array ...$roles): bool
+    public function esLider(): bool
     {
-        $rolActual = $this->esAdmin() ? 'admin' : 'usuario';
+        return $this->ROL === 'lider' || $this->esAdmin();
+    }
 
-        if (in_array('evaluador', $roles) && $this->subordinados()->exists()) {
+    public function esColaborador(): bool
+    {
+        return $this->ROL === 'colaborador';
+    }
+
+    public function tieneRol(...$roles): bool
+    {
+        if ($this->esAdmin()) {
             return true;
         }
-
-        return in_array($rolActual, $roles);
+        return in_array($this->ROL, $roles);
     }
 
     public function getAuthPassword()

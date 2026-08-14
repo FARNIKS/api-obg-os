@@ -8,6 +8,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckRole
 {
+    /**
+     * Maneja una solicitud entrante validando los roles del usuario.
+     */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
         $usuario = $request->user();
@@ -16,15 +19,15 @@ class CheckRole
             return response()->json(['error' => 'No autenticado.'], 401);
         }
 
-        // Si el usuario es Administrador (ID_PUESTO = 1), tiene acceso total
+        // Si el usuario es administrador, tiene pase libre según tu lógica del modelo
         if ($usuario->esAdmin()) {
             return $next($request);
         }
 
-        // Verifica si cumple con el rol requerido en la ruta
+        // Valida si el usuario posee alguno de los roles requeridos en la ruta
         if (!$usuario->tieneRol(...$roles)) {
             return response()->json([
-                'error' => 'Acceso denegado: Se requieren permisos de administrador o evaluador para esta acción.'
+                'error' => 'Acceso denegado: No cuentas con los permisos necesarios para esta acción.'
             ], 403);
         }
 

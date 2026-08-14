@@ -24,6 +24,8 @@ class UsuarioResource extends JsonResource
             'correo'         => $this->CORREO ?? 'N/A',
             'cedula'         => $this->CEDULA ?? 'N/A',
             'alias'          => $this->ALIAS ?? 'N/A',
+            'rol'       => $this->ROL ?? 'colaborador',
+            'codRol'    => $this->ROL ?? 'colaborador',
 
             'puesto'         => $this->puesto?->NOMBRE ?? 'N/A',
             'pais'           => $this->pais?->NOMBRE ?? 'N/A',
