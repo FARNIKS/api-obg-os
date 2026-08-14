@@ -117,9 +117,13 @@ class EvaluacionController extends Controller
             return response()->json(['message' => 'Evaluación no encontrada'], 404);
         }
 
-        $evaluacion->delete();
+        // Eliminación lógica: solo cambiamos el estado a 0
+        $evaluacion->update(['ESTADO' => 0]);
 
-        return response()->json(['message' => 'Evaluación eliminada correctamente'], 200);
+        return response()->json([
+            'message' => 'Evaluación eliminada correctamente',
+            'data'    => new EvaluacionResource($evaluacion)
+        ], 200);
     }
 
     public function responderObjetivos(Request $request, $id): JsonResponse
